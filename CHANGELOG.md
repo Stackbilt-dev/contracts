@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.1 - 2026-12-03
+
+### Fixed
+
+- **`generateMigration` — enum `ADD COLUMN` emitted invalid SQL.** The migration path re-wrapped the schema walker's already complete `CHECK (col IN (...))` clause using a greedy regex capture, producing `CHECK (status IN ('a', 'b')))` with one `)` too many. SQLite rejects it with `near ")": syntax error`. Every migration that adds an enum column was affected, including all six shipped contracts that have one. The clause is now appended as is. `generateSQL` (CREATE TABLE) was not affected.
+
+### Tests
+
+- New `tests/sql-executes.test.ts` executes generated SQL against an in-memory SQLite database (`node:sqlite`, Node >= 22.5; the suite skips on older Node) instead of only matching substrings. It covers `generateSQL` and `generateMigration` for every shipped contract, plus an enum `ADD COLUMN` whose `CHECK` must still reject an out-of-range value. Against the old generator, 7 of its 13 tests fail.
+
 ## 0.14.0 - 2026-10-18
 
 ### Changed

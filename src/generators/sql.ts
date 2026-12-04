@@ -179,7 +179,10 @@ export function generateMigration(
     }
 
     if (col.checkConstraint) {
-      stmt += ` CHECK (${col.name} IN (${col.checkConstraint.match(/IN \((.+)\)/)?.[1] ?? ''}))`;
+      // checkConstraint is already the complete `CHECK (col IN (...))` clause
+      // from the schema walker; append it as is. Re-wrapping it with a greedy
+      // regex capture produced an unbalanced `)))` (invalid SQL).
+      stmt += ` ${col.checkConstraint}`;
     }
 
     stmt += ';';
