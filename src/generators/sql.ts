@@ -9,7 +9,8 @@
  * - DEFAULT values from Zod defaults
  * - NOT NULL from non-optional fields
  *
- * Output is valid SQLite/D1 SQL.
+ * Output is valid SQLite/D1 SQL. tests/sql-executes.test.ts runs it against
+ * node:sqlite, including migrations applied to tables that already hold rows.
  */
 
 import type { ContractDefinition, DbSurface } from '../core/define.js';
@@ -161,31 +162,52 @@ export function generateMigration(
   for (const col of newCols) {
     let stmt = `ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.sqlType}`;
 
-    if (!col.nullable && !col.isPrimaryKey) {
-      // D1 requires NOT NULL ADD COLUMN to have a DEFAULT
-      const override = colOverrides[col.name];
-      const hasDefault = override?.default || col.defaultValue !== null;
-      if (hasDefault) {
+    const override = colOverrides[col.name];
+    const defaultExpr = override?.default
+      ? override.default
+      : col.defaultValue !== null
+        ? formatDefault(col.defaultValue, col.sqlType)
+        : null;
+
+    // SQLite rejects ADD COLUMN with a non-constant default (CURRENT_TIMESTAMP,
+    // a parenthesized expression such as (datetime('now'))) once the table has
+    // rows: "Cannot add a column with non-constant default". A migration runs
+    // against a populated table by definition, so add the column nullable with
+    // no default and backfill the existing rows instead.
+    const backfillExpr = defaultExpr !== null && !isConstantDefault(defaultExpr) ? defaultExpr : null;
+
+    if (backfillExpr === null) {
+      if (!col.nullable && !col.isPrimaryKey && defaultExpr !== null) {
+        // NOT NULL ADD COLUMN requires a DEFAULT; without one, NOT NULL is omitted.
         stmt += ' NOT NULL';
       }
-      // If no default, omit NOT NULL — ADD COLUMN without DEFAULT cannot be NOT NULL in SQLite
-    }
-
-    const override = colOverrides[col.name];
-    if (override?.default) {
-      stmt += ` DEFAULT ${override.default}`;
-    } else if (col.defaultValue !== null) {
-      stmt += ` DEFAULT ${formatDefault(col.defaultValue, col.sqlType)}`;
+      if (defaultExpr !== null) {
+        stmt += ` DEFAULT ${defaultExpr}`;
+      }
     }
 
     if (col.checkConstraint) {
-      stmt += ` CHECK (${col.name} IN (${col.checkConstraint.match(/IN \((.+)\)/)?.[1] ?? ''}))`;
+      // checkConstraint is already the complete `CHECK (col IN (...))` clause
+      // from the schema walker; append it as is. Re-wrapping it with a greedy
+      // regex capture produced an unbalanced `)))` (invalid SQL).
+      stmt += ` ${col.checkConstraint}`;
     }
 
     stmt += ';';
     const renamedFrom = renameHints.get(col.name);
     if (renamedFrom) {
       stmt += ` -- possible rename from '${renamedFrom}'? review before applying`;
+    }
+
+    if (backfillExpr !== null) {
+      lines.push(
+        `-- ${col.name}: SQLite cannot ADD COLUMN with non-constant DEFAULT ${backfillExpr} on a table with rows.`,
+        `-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:`,
+        `-- set ${col.name} on insert, or rebuild the table to restore NOT NULL DEFAULT ${backfillExpr}.`,
+      );
+      lines.push(stmt);
+      lines.push(`UPDATE ${tableName} SET ${col.name} = ${backfillExpr} WHERE ${col.name} IS NULL;`);
+      continue;
     }
 
     lines.push(stmt);
@@ -305,6 +327,37 @@ export function generateSQL(
   }
 
   return lines.join('\n');
+}
+
+/**
+ * True when a SQL DEFAULT expression is a literal SQLite accepts in
+ * ALTER TABLE ADD COLUMN on a populated table: NULL, TRUE/FALSE, a signed
+ * number, a single-quoted string or a blob literal, optionally wrapped in
+ * parentheses: SQLite accepts `(0)` and `('x')` there. Anything else
+ * (CURRENT_TIMESTAMP, CURRENT_DATE, CURRENT_TIME, a function call such as
+ * (datetime('now'))) is treated as non-constant.
+ */
+function isConstantDefault(expr: string): boolean {
+  let inner = expr.trim();
+  while (wrappedInParens(inner)) inner = inner.slice(1, -1).trim();
+  return /^(?:NULL|TRUE|FALSE|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+|'(?:[^']|'')*'|[xX]'[0-9a-fA-F]*')$/i.test(
+    inner,
+  );
+}
+
+/** True when the first `(` closes at the last character, so `(1)` but not `(1) + (2)`. */
+function wrappedInParens(expr: string): boolean {
+  if (!expr.startsWith('(') || !expr.endsWith(')')) return false;
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === "'") inString = !inString; // '' inside a string toggles twice
+    if (inString) continue;
+    if (ch === '(') depth++;
+    if (ch === ')' && --depth === 0) return i === expr.length - 1;
+  }
+  return false;
 }
 
 function formatDefault(value: string, sqlType: string): string {
