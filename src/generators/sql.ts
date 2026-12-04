@@ -9,7 +9,8 @@
  * - DEFAULT values from Zod defaults
  * - NOT NULL from non-optional fields
  *
- * Output is valid SQLite/D1 SQL.
+ * Output is valid SQLite/D1 SQL. tests/sql-executes.test.ts runs it against
+ * node:sqlite, including migrations applied to tables that already hold rows.
  */
 
 import type { ContractDefinition, DbSurface } from '../core/define.js';
@@ -161,21 +162,28 @@ export function generateMigration(
   for (const col of newCols) {
     let stmt = `ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.sqlType}`;
 
-    if (!col.nullable && !col.isPrimaryKey) {
-      // D1 requires NOT NULL ADD COLUMN to have a DEFAULT
-      const override = colOverrides[col.name];
-      const hasDefault = override?.default || col.defaultValue !== null;
-      if (hasDefault) {
+    const override = colOverrides[col.name];
+    const defaultExpr = override?.default
+      ? override.default
+      : col.defaultValue !== null
+        ? formatDefault(col.defaultValue, col.sqlType)
+        : null;
+
+    // SQLite rejects ADD COLUMN with a non-constant default (CURRENT_TIMESTAMP,
+    // a parenthesized expression such as (datetime('now'))) once the table has
+    // rows: "Cannot add a column with non-constant default". A migration runs
+    // against a populated table by definition, so add the column nullable with
+    // no default and backfill the existing rows instead.
+    const backfillExpr = defaultExpr !== null && !isConstantDefault(defaultExpr) ? defaultExpr : null;
+
+    if (backfillExpr === null) {
+      if (!col.nullable && !col.isPrimaryKey && defaultExpr !== null) {
+        // NOT NULL ADD COLUMN requires a DEFAULT; without one, NOT NULL is omitted.
         stmt += ' NOT NULL';
       }
-      // If no default, omit NOT NULL — ADD COLUMN without DEFAULT cannot be NOT NULL in SQLite
-    }
-
-    const override = colOverrides[col.name];
-    if (override?.default) {
-      stmt += ` DEFAULT ${override.default}`;
-    } else if (col.defaultValue !== null) {
-      stmt += ` DEFAULT ${formatDefault(col.defaultValue, col.sqlType)}`;
+      if (defaultExpr !== null) {
+        stmt += ` DEFAULT ${defaultExpr}`;
+      }
     }
 
     if (col.checkConstraint) {
@@ -189,6 +197,17 @@ export function generateMigration(
     const renamedFrom = renameHints.get(col.name);
     if (renamedFrom) {
       stmt += ` -- possible rename from '${renamedFrom}'? review before applying`;
+    }
+
+    if (backfillExpr !== null) {
+      lines.push(
+        `-- ${col.name}: SQLite cannot ADD COLUMN with non-constant DEFAULT ${backfillExpr} on a table with rows.`,
+        `-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:`,
+        `-- set ${col.name} on insert, or rebuild the table to restore NOT NULL DEFAULT ${backfillExpr}.`,
+      );
+      lines.push(stmt);
+      lines.push(`UPDATE ${tableName} SET ${col.name} = ${backfillExpr} WHERE ${col.name} IS NULL;`);
+      continue;
     }
 
     lines.push(stmt);
@@ -308,6 +327,19 @@ export function generateSQL(
   }
 
   return lines.join('\n');
+}
+
+/**
+ * True when a SQL DEFAULT expression is a literal SQLite accepts in
+ * ALTER TABLE ADD COLUMN on a populated table: NULL, TRUE/FALSE, a signed
+ * number, a single-quoted string or a blob literal. Anything else
+ * (CURRENT_TIMESTAMP, CURRENT_DATE, CURRENT_TIME, a parenthesized
+ * expression) is treated as non-constant.
+ */
+function isConstantDefault(expr: string): boolean {
+  return /^(?:NULL|TRUE|FALSE|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+|'(?:[^']|'')*'|[xX]'[0-9a-fA-F]*')$/i.test(
+    expr.trim(),
+  );
 }
 
 function formatDefault(value: string, sqlType: string): string {
