@@ -332,14 +332,32 @@ export function generateSQL(
 /**
  * True when a SQL DEFAULT expression is a literal SQLite accepts in
  * ALTER TABLE ADD COLUMN on a populated table: NULL, TRUE/FALSE, a signed
- * number, a single-quoted string or a blob literal. Anything else
- * (CURRENT_TIMESTAMP, CURRENT_DATE, CURRENT_TIME, a parenthesized
- * expression) is treated as non-constant.
+ * number, a single-quoted string or a blob literal, optionally wrapped in
+ * parentheses: SQLite accepts `(0)` and `('x')` there. Anything else
+ * (CURRENT_TIMESTAMP, CURRENT_DATE, CURRENT_TIME, a function call such as
+ * (datetime('now'))) is treated as non-constant.
  */
 function isConstantDefault(expr: string): boolean {
+  let inner = expr.trim();
+  while (wrappedInParens(inner)) inner = inner.slice(1, -1).trim();
   return /^(?:NULL|TRUE|FALSE|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+|'(?:[^']|'')*'|[xX]'[0-9a-fA-F]*')$/i.test(
-    expr.trim(),
+    inner,
   );
+}
+
+/** True when the first `(` closes at the last character, so `(1)` but not `(1) + (2)`. */
+function wrappedInParens(expr: string): boolean {
+  if (!expr.startsWith('(') || !expr.endsWith(')')) return false;
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (ch === "'") inString = !inString; // '' inside a string toggles twice
+    if (inString) continue;
+    if (ch === '(') depth++;
+    if (ch === ')' && --depth === 0) return i === expr.length - 1;
+  }
+  return false;
 }
 
 function formatDefault(value: string, sqlType: string): string {

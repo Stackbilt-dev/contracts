@@ -89,6 +89,34 @@ const TaskContract = defineContract({
   authority: {},
 });
 
+// Constant defaults, parenthesized or not, stay NOT NULL DEFAULT inline:
+// SQLite accepts them on a populated table.
+const ConstantsContract = defineContract({
+  name: 'Setting',
+  version: '1.0.0',
+  description: 'Constant defaults added by migration',
+  schema: z.object({
+    id: z.string().uuid(),
+    zero: z.number(),
+    negative: z.number(),
+    label: z.string(),
+    wrapped: z.string(),
+  }),
+  operations: {},
+  surfaces: {
+    db: {
+      table: 'settings',
+      columnOverrides: {
+        zero: { default: '(0)' },
+        negative: { default: '-1' },
+        label: { default: "'x'" },
+        wrapped: { default: "(('it''s'))" },
+      },
+    },
+  },
+  authority: {},
+});
+
 // String-level checks: no database needed, so these never skip.
 describe('generateMigration output shape', () => {
   const migration = generateMigration(TaskContract, { existingColumns: ['id', 'title'] });
@@ -103,6 +131,15 @@ describe('generateMigration output shape', () => {
     expect(migration).toContain('ALTER TABLE tasks ADD COLUMN created_at TEXT;');
     expect(migration).toContain('UPDATE tasks SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;');
     expect(migration).not.toMatch(/ADD COLUMN created_at[^\n;]*DEFAULT/);
+  });
+
+  it('keeps constant defaults inline, including parenthesized ones', () => {
+    const sql = generateMigration(ConstantsContract, { existingColumns: ['id'] });
+    expect(sql).toContain('ALTER TABLE settings ADD COLUMN zero REAL NOT NULL DEFAULT (0);');
+    expect(sql).toContain('ALTER TABLE settings ADD COLUMN negative REAL NOT NULL DEFAULT -1;');
+    expect(sql).toContain("ALTER TABLE settings ADD COLUMN label TEXT NOT NULL DEFAULT 'x';");
+    expect(sql).toContain("ALTER TABLE settings ADD COLUMN wrapped TEXT NOT NULL DEFAULT (('it''s'));");
+    expect(sql).not.toContain('UPDATE settings');
   });
 });
 
@@ -150,5 +187,23 @@ describeSqlite('generated SQL executes in SQLite', () => {
 
     const row = db.prepare("SELECT created_at FROM tasks WHERE id = 'old'").get();
     expect(row?.created_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it('constant defaults apply NOT NULL DEFAULT to existing and new rows', () => {
+    const db = freshDb();
+    db.exec('CREATE TABLE settings (id TEXT PRIMARY KEY);');
+    db.prepare("INSERT INTO settings (id) VALUES ('old')").run();
+    db.exec(generateMigration(ConstantsContract, { existingColumns: ['id'] }));
+    db.prepare("INSERT INTO settings (id) VALUES ('new')").run();
+
+    for (const id of ['old', 'new']) {
+      expect(db.prepare('SELECT zero, negative, label, wrapped FROM settings WHERE id = ?').get(id)).toEqual({
+        zero: 0,
+        negative: -1,
+        label: 'x',
+        wrapped: "it's",
+      });
+    }
+    expect(() => db.prepare("INSERT INTO settings (id, zero) VALUES ('n', NULL)").run()).toThrow(/NOT NULL/);
   });
 });
