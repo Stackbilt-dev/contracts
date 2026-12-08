@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContractDefinition } from '../src/core/define.js';
 import {
+  generateADF,
   generateApiTypes,
   generateMigration,
   generateOpenAPI,
@@ -48,6 +49,7 @@ const generators: Record<string, (c: ContractDefinition) => string> = {
   apiTypes: (c) => generateApiTypes(c),
   tests: (c) => generateTests(c),
   openapi: (c) => JSON.stringify(generateOpenAPI(c), null, 2),
+  adf: (c) => generateADF(c).content,
 };
 
 describe('generator outputs are deterministic and pinned', () => {

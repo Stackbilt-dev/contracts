@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0 - 2026-12-07
+
+### New Exports
+
+- **`generateADF(contract)`** and the **`ADFModule`** type (`src/generators/adf.ts`, also exported from `@stackbilt/contracts/generators`). It renders a contract as a Charter ADF on-demand context module, so an AI agent loads an entity's context only when a task mentions it. The module covers fields with SQL types and constraints, API routes, operations (transitions, guarded writes, emitted events), the state machine, per-route and per-operation authority (load-bearing), and invariants (load-bearing). A route with no authority rule is called out, because `toHonoRouter` mounts it without an auth check. It returns the module `content`, a suggested `filename`, the trigger keywords and the ready-to-paste `manifestEntry` for `.ai/manifest.adf`. It is a pure function with deterministic output and no dependency on Charter.
+- **Validation before rendering:** `generateADF` checks the contract first and throws one `Error` listing every problem it finds. It catches a non-identifier `name`, a non-semver `version`, an empty `description`, and a schema with no fields. It also catches authority keys that match no route or operation, a `states.field` that isn't in the schema, a `states.initial` that isn't a state, and transitions or invariants that name unknown operations. A `surfaces.db.table` or `surfaces.api.basePath` that would corrupt the trigger list is rejected too.
+
+### Tests
+
+- New `tests/generate-adf.test.ts` (58 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules` to confirm the manifest entry loads the module by trigger. It also covers 15 kinds of invalid metadata.
+- `tests/generator-determinism.test.ts` now snapshots `generateADF` output for the 6 shipped contracts (6 new snapshots, none changed).
+
 ## 0.15.0 - 2026-12-07
 
 ### Deprecated

@@ -260,6 +260,37 @@ Emits Vitest test fixtures and state machine validation tests.
 - State transition tests (allowed and blocked transitions)
 - Handler-level integration harness for generated Hono routes
 
+### `generateADF(contract)`
+
+Renders the contract as a [Charter](https://github.com/Stackbilt-dev/charter) ADF on-demand context module, so an AI agent loads an entity's fields, routes, operations, states, authority rules and invariants only when a task mentions it.
+
+Returns an `ADFModule`:
+- `filename` — suggested file name under `.ai/` (`cc-task.adf` for `CcTask`)
+- `content` — the module text (ADF 0.1)
+- `triggers` — trigger keywords: contract name, table, API base path
+- `manifestEntry` — the `ON_DEMAND` line for `.ai/manifest.adf`
+
+```typescript
+import { writeFileSync } from 'node:fs';
+import { generateADF } from '@stackbilt/contracts';
+
+const mod = generateADF(RecipeContract);
+writeFileSync(`.ai/${mod.filename}`, mod.content);
+// then add to .ai/manifest.adf under 📂 ON_DEMAND:
+//   - recipe.adf (Triggers on: Recipe, recipes, /api/recipes)
+console.log(mod.manifestEntry);
+```
+
+**Output includes:**
+- Fields with SQL types, `NOT NULL`, defaults, `CHECK` and `REFERENCES`
+- API routes with full paths
+- Operations with transitions, guarded writes and emitted events
+- The state machine, including terminal states
+- Authority rules per route and operation, marked load-bearing. A route with no rule is called out, because `toHonoRouter` mounts it without an auth check.
+- Invariants as load-bearing constraints
+
+Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: a non-semver `version`, an empty `description`, a schema with no fields, authority keys that match no route or operation, and state transitions or invariants that name unknown operations.
+
 ## Introspection
 
 The Zod schema walker extracts metadata for code generation. Works with both Zod v3 and v4.

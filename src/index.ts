@@ -60,9 +60,11 @@ export {
   generateTests,
   generateOpenAPI,
   generateApiTypes,
+  generateADF,
   toApiShape,
   toDbShape,
 } from './generators/index.js';
+export type { ADFModule } from './generators/index.js';
 
 // Product-specific contracts live in their consumer repos (private).
 // This package provides the framework — defineContract, generators, introspection.
