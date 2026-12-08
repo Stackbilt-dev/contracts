@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { parseAdf, parseManifest, resolveModules } from '@stackbilt/adf';
 import type { AdfDocument, AdfSection } from '@stackbilt/adf';
-import { defineContract, generateADF } from '../src/index.js';
+import { defineContract, extend, generateADF, generateSQL, ref } from '../src/index.js';
 import type { ContractDefinition } from '../src/index.js';
 import { extractColumns } from '../src/introspect/zod-walker.js';
 import { RecipeContract } from '../src/examples/recipe.contract.js';
@@ -43,6 +43,24 @@ function items(doc: AdfDocument, key: string): string[] {
   return content.items;
 }
 
+function escapeRe(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Copy of Charter's task tokenizer (`tokenizeTask` in @stackbilt/cli
+ * packages/cli/src/flags.ts), which turns a task into the keywords passed to
+ * resolveModules. It is not exported from @stackbilt/adf, so it is mirrored
+ * here; triggers must survive it.
+ */
+function tokenizeTask(task: string): string[] {
+  const tokens = task
+    .split(/[\s,;:()[\]{}]+/)
+    .filter((w) => w.length > 1)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''));
+  return [...new Set(tokens)];
+}
+
 function manifestWith(entry: string) {
   return parseManifest(
     parseAdf(`ADF: 0.1\n\n📦 DEFAULT_LOAD:\n  - core.adf\n\n📂 ON_DEMAND:\n  - ${entry}\n`),
@@ -62,11 +80,27 @@ describe('generateADF — every shipped contract', () => {
         expect(items(doc, 'CONTEXT')).toContain(`version: ${contract.version}`);
       });
 
-      it('lists one FIELDS item per schema column', () => {
+      it('lists every column exactly as generateSQL defines it', () => {
         const columns = extractColumns(contract.schema).map((c) => c.name);
         const fields = items(doc, 'FIELDS');
+        const sql = generateSQL(contract);
         expect(fields).toHaveLength(columns.length);
-        fields.forEach((line, i) => expect(line.startsWith(`${columns[i]} `)).toBe(true));
+        fields.forEach((line, i) => {
+          const definition = line.split('; ')[0];
+          expect(definition.startsWith(`${columns[i]} `)).toBe(true);
+          // The column line in CREATE TABLE is "  <definition>," (or no comma when last).
+          expect(sql).toMatch(new RegExp(`^  ${escapeRe(definition)},?$`, 'm'));
+        });
+      });
+
+      it('has triggers Charter matches when a task names the entity, table or API path', () => {
+        const manifest = manifestWith(mod.manifestEntry);
+        const table = contract.surfaces.db?.table ?? '';
+        const tasks = [`refactor ${contract.name}`, `add a column to ${table}`];
+        if (contract.surfaces.api?.basePath) tasks.push(`fix GET ${contract.surfaces.api.basePath}/:id`);
+        for (const task of tasks) {
+          expect(resolveModules(manifest, tokenizeTask(task)), task).toContain(mod.filename);
+        }
       });
 
       it('marks AUTHORITY as load-bearing and covers every declared rule', () => {
@@ -102,12 +136,79 @@ describe('generateADF — every shipped contract', () => {
 });
 
 describe('generateADF — details', () => {
-  it('names the file in kebab case and triggers on name, table and base path', () => {
+  it('names the file in kebab case and gives alphanumeric triggers', () => {
     const mod = generateADF(RecipeContract);
     expect(mod.filename).toBe('recipe.adf');
-    expect(mod.triggers).toEqual(['Recipe', 'recipes', '/api/recipes']);
-    expect(mod.manifestEntry).toBe('recipe.adf (Triggers on: Recipe, recipes, /api/recipes)');
-    expect(generateADF(CcTaskContract).filename).toBe('cc-task.adf');
+    expect(mod.triggers).toEqual(['Recipe', 'recipes', 'apirecipes']);
+    expect(mod.manifestEntry).toBe('recipe.adf (Triggers on: Recipe, recipes, apirecipes)');
+    const cc = generateADF(CcTaskContract);
+    expect(cc.filename).toBe('cc-task.adf');
+    expect(cc.triggers).toEqual(['CcTask', 'cctasks']);
+    for (const c of shipped) {
+      for (const t of generateADF(c).triggers) expect(t).toMatch(/^[A-Za-z0-9]{2,}$/);
+    }
+  });
+
+  it('renders UNIQUE, SQL-expression defaults and single-quoted literal defaults like generateSQL', () => {
+    expect(items(parseAdf(generateADF(UserContract).content), 'FIELDS')).toContain('email TEXT NOT NULL UNIQUE');
+    const cc = items(parseAdf(generateADF(CcTaskContract).content), 'FIELDS');
+    expect(cc).toContain("created_at TEXT NOT NULL DEFAULT (datetime('now'))");
+    const recipe = items(parseAdf(generateADF(RecipeContract).content), 'FIELDS');
+    expect(recipe.find((l) => l.startsWith('status '))).toMatch(/^status TEXT NOT NULL DEFAULT 'draft'; CHECK/);
+  });
+
+  it('renders an operation with an empty from as creating the entity', () => {
+    const ops = items(parseAdf(generateADF(CcTaskContract).content), 'OPERATIONS');
+    expect(ops.find((l) => l.startsWith('create: '))).toMatch(/^create: creates in state pending;/);
+    for (const line of ops) expect(line).not.toMatch(/moves\s+->/);
+  });
+
+  it('describes references as informational, not as foreign keys', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      schema: z.object({ id: z.string(), status: z.enum(['draft', 'live']), ownerId: ref(UserContract, 'id') }),
+    });
+    const fields = items(parseAdf(generateADF(contract).content), 'FIELDS');
+    const owner = fields.find((l) => l.startsWith('owner_id '));
+    expect(owner).toContain('refers to users(id), informational only (no FOREIGN KEY constraint)');
+    expect(owner).not.toContain('REFERENCES');
+  });
+
+  it('marks authority rules that toHonoRouter does not enforce', () => {
+    const authority = items(parseAdf(generateADF(CcTaskContract).content), 'AUTHORITY');
+    expect(authority.length).toBeGreaterThan(0);
+    for (const line of authority) {
+      if (!line.includes('no rule declared')) {
+        expect(line).toMatch(/declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it/);
+      }
+    }
+  });
+
+  it('accepts an extend()ed contract whose inherited authority names a dropped route', () => {
+    const child = extend(RecipeContract, {
+      name: 'Draft',
+      surfaces: {
+        api: { basePath: '/api/drafts', routes: { create: { method: 'POST', path: '/' } } },
+      },
+    });
+    const authority = items(parseAdf(generateADF(child).content), 'AUTHORITY');
+    expect(authority).toContain('create: any authenticated caller');
+    expect(authority).toContain(
+      'list: public (declared only: matches no route or operation, so toHonoRouter and generateRoutes do not enforce it)',
+    );
+  });
+
+  it('accepts a non-semver version and an empty base path', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      version: '1.0',
+      surfaces: { ...base.surfaces, api: { basePath: '', routes: { create: { method: 'POST', path: '/' } } } },
+    });
+    const mod = generateADF(contract);
+    expect(mod.triggers).toEqual(['Widget', 'widgets']);
+    expect(() => parseAdf(mod.content)).not.toThrow();
   });
 
   it('renders states, API routes and authority rules', () => {
@@ -173,12 +274,42 @@ describe('generateADF — rejects missing or invalid metadata', () => {
   const cases: Array<[string, Record<string, unknown>, RegExp]> = [
     ['missing name', { name: undefined }, /name must be an identifier/],
     ['name with spaces', { name: 'My Widget' }, /name must be an identifier/],
-    ['missing version', { version: undefined }, /version must be semver/],
-    ['non-semver version', { version: 'v1' }, /version must be semver/],
+    ['missing version', { version: undefined }, /version must be a non-empty string/],
+    ['version with spaces', { version: '1 0' }, /version must be a non-empty string without spaces/],
     ['empty description', { description: '   ' }, /description must be a non-empty string/],
     ['schema with no fields', { schema: z.object({}) }, /schema must be a Zod object with at least one field/],
     ['missing schema', { schema: undefined }, /schema must be a Zod object/],
-    ['authority for an unknown name', { authority: { nuke: { requires: 'public' } } }, /authority names "nuke"/],
+    [
+      'authority rule of an unknown kind',
+      { authority: { create: { requires: 'admin' } } },
+      /authority.create must require one of public, authenticated, owner, role/,
+    ],
+    [
+      'owner rule without ownerField',
+      { authority: { create: { requires: 'owner' } } },
+      /authority.create requires owner but has no ownerField/,
+    ],
+    ['role rule with no roles', { authority: { create: { requires: 'role', roles: [] } } }, /authority.create requires role but has no roles/],
+    [
+      'transition to an unknown state',
+      { states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'nowhere' }, live: {} } } },
+      /states.transitions.draft.launch targets unknown state "nowhere"/,
+    ],
+    [
+      'operation transition to an unknown state',
+      {
+        operations: {
+          create: { input: z.object({}), output: 'self' },
+          launch: { input: z.object({}), output: 'self', transition: { from: 'draft', to: 'gone' } },
+        },
+      },
+      /operations.launch.transition.to "gone" is not a state/,
+    ],
+    [
+      'invariant without appliesTo',
+      { invariants: [{ name: 'x', description: 'd', check: () => true }] },
+      /invariants\[0\].appliesTo must be an array of operation names/,
+    ],
     [
       'states.field not in the schema',
       { states: { field: 'phase', initial: 'draft', transitions: { draft: {} } } },
@@ -206,9 +337,9 @@ describe('generateADF — rejects missing or invalid metadata', () => {
     ],
     ['table that is not an identifier', { surfaces: { db: { table: 'my table' } } }, /surfaces.db.table must be an identifier/],
     [
-      'base path that would break the trigger list',
-      { surfaces: { api: { basePath: '/api/a,b', routes: {} } } },
-      /surfaces.api.basePath must start with "\/"/,
+      'base path without a leading slash',
+      { surfaces: { api: { basePath: 'api/widgets', routes: {} } } },
+      /surfaces.api.basePath must be empty or start with "\/"/,
     ],
   ];
 
@@ -221,12 +352,12 @@ describe('generateADF — rejects missing or invalid metadata', () => {
   it('reports every problem in one error', () => {
     let error: Error | undefined;
     try {
-      generateADF(broken({ version: 'x', description: '' }));
+      generateADF(broken({ version: '', description: '' }));
     } catch (e) {
       error = e as Error;
     }
     expect(error?.message).toMatch(/^generateADF\(Widget\): invalid contract:/);
-    expect(error?.message).toMatch(/version must be semver/);
+    expect(error?.message).toMatch(/version must be a non-empty string/);
     expect(error?.message).toMatch(/description must be a non-empty string/);
   });
 

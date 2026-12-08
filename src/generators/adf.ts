@@ -24,38 +24,52 @@ import type {
 } from '../core/define.js';
 import { extractColumns, toSnakeCase } from '../introspect/zod-walker.js';
 import type { ColumnDef } from '../introspect/zod-walker.js';
+import { columnDefinition, normalizeColumnOverrides } from './sql.js';
 
 export interface ADFModule {
   /** Suggested file name under `.ai/`, e.g. `cc-task.adf` for `CcTask`. */
   filename: string;
   /** The module text, ADF 0.1, ending with a newline. */
   content: string;
-  /** Trigger keywords: the contract name, its table and its API base path. */
+  /**
+   * Trigger keywords, in the form Charter matches: letters and digits only,
+   * because Charter strips every other character from a task's words before
+   * matching (`cc_tasks` in a task becomes `cctasks`). Derived from the
+   * contract name, the table and the API base path.
+   */
   triggers: string[];
   /** The `ON_DEMAND` list item for `.ai/manifest.adf`, without the leading `- `. */
   manifestEntry: string;
 }
 
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
-const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const BASE_PATH_RE = /^\/[A-Za-z0-9/_:.-]*$/;
+const AUTH_KINDS = new Set(['public', 'authenticated', 'owner', 'role']);
 
 /**
  * Render a contract as a Charter ADF on-demand module.
  *
  * @throws Error listing every validation problem when the contract's metadata
- *   is missing or inconsistent (bad name or version, empty description, a
- *   schema with no columns, authority keys that are neither an operation nor a
- *   route, state transitions or invariants that name unknown
- *   operations, and similar).
+ *   is missing or inconsistent: a bad name or empty version or description, a
+ *   schema with no fields, a malformed authority rule, a state machine whose
+ *   field, initial state or transitions don't line up with the schema, its
+ *   own states and the operations, or invariants that name unknown operations.
  */
 export function generateADF(contract: ContractDefinition): ADFModule {
   const columns = validate(contract);
 
   const table = contract.surfaces.db?.table ?? `${toSnakeCase(contract.name)}s`;
-  const basePath = contract.surfaces.api?.basePath;
-  const triggers = unique([contract.name, table, ...(basePath ? [basePath] : [])]);
+  const basePath = contract.surfaces.api?.basePath || undefined;
+  const routes = contract.surfaces.api?.routes ?? {};
+  const routeNames = Object.keys(routes);
+  const operations = Object.entries(contract.operations);
+  const opNames = operations.map(([name]) => name);
+
+  const triggers = triggerTokens([
+    contract.name,
+    table,
+    ...(basePath ? [basePath, basePath.split('/').filter(Boolean).at(-1) ?? ''] : []),
+  ]);
   const filename = `${toSnakeCase(contract.name).replace(/_/g, '-')}.adf`;
 
   const sections: string[] = [];
@@ -71,10 +85,11 @@ export function generateADF(contract: ContractDefinition): ADFModule {
     ]),
   );
 
-  sections.push(list('🧾 FIELDS', columns.map(renderColumn)));
+  const uniqueCols = new Set(contract.surfaces.db?.uniqueColumns ?? []);
+  const overrides = normalizeColumnOverrides(contract.surfaces.db?.columnOverrides);
+  sections.push(list('🧾 FIELDS', columns.map((c) => renderColumn(c, uniqueCols, overrides))));
 
-  const routes = contract.surfaces.api?.routes;
-  if (basePath && routes && Object.keys(routes).length > 0) {
+  if (basePath && routeNames.length > 0) {
     sections.push(
       list(
         '🌐 API',
@@ -83,7 +98,6 @@ export function generateADF(contract: ContractDefinition): ADFModule {
     );
   }
 
-  const operations = Object.entries(contract.operations);
   if (operations.length > 0) {
     sections.push(list('⚙️ OPERATIONS', operations.map(([name, op]) => renderOperation(name, op))));
   }
@@ -102,16 +116,21 @@ export function generateADF(contract: ContractDefinition): ADFModule {
     );
   }
 
-  // Authority is keyed by route name (toHonoRouter, generateRoutes) and, where
-  // they share names, by operation. A route with no rule is mounted without
-  // an auth check, which an agent must not assume away.
-  const routeNames = Object.keys(routes ?? {});
-  const authorityLines = unique([...routeNames, ...operations.map(([name]) => name)]).map((name) => {
+  // toHonoRouter and generateRoutes apply authority by ROUTE name only. A
+  // route with no rule is mounted without an auth check; a rule on a name that
+  // is not a route is not applied by this package. An agent must see both.
+  const authorityNames = unique([...routeNames, ...opNames, ...Object.keys(contract.authority)]);
+  const authorityLines = authorityNames.map((name) => {
     const rule = contract.authority[name];
-    if (rule) return `${name}: ${renderAuth(rule)}`;
-    return routeNames.includes(name)
-      ? `${name}: no rule declared, so toHonoRouter mounts this route without an auth check`
-      : `${name}: no rule declared`;
+    const isRoute = routeNames.includes(name);
+    if (!rule) {
+      return isRoute
+        ? `${name}: no rule declared, so toHonoRouter mounts this route without an auth check`
+        : `${name}: no rule declared`;
+    }
+    if (isRoute) return `${name}: ${renderAuth(rule)}`;
+    const why = opNames.includes(name) ? 'no route has this name' : 'matches no route or operation';
+    return `${name}: ${renderAuth(rule)} (declared only: ${why}, so toHonoRouter and generateRoutes do not enforce it)`;
   });
   if (authorityLines.length > 0) {
     sections.push(list('🔐 AUTHORITY [load-bearing]', authorityLines));
@@ -144,20 +163,22 @@ function validate(contract: ContractDefinition): ColumnDef[] {
   if (typeof contract.name !== 'string' || !NAME_RE.test(contract.name)) {
     problems.push('name must be an identifier (letters, digits, underscore; starting with a letter)');
   }
-  if (typeof contract.version !== 'string' || !SEMVER_RE.test(contract.version)) {
-    problems.push(`version must be semver (x.y.z), got ${JSON.stringify(contract.version)}`);
+  if (typeof contract.version !== 'string' || !/^\S+$/.test(contract.version)) {
+    problems.push(`version must be a non-empty string without spaces, got ${JSON.stringify(contract.version)}`);
   }
   if (typeof contract.description !== 'string' || contract.description.trim() === '') {
     problems.push('description must be a non-empty string');
   }
 
   let columns: ColumnDef[] = [];
+  let schemaError = false;
   try {
     columns = contract.schema ? extractColumns(contract.schema) : [];
   } catch (err) {
+    schemaError = true;
     problems.push(`schema could not be read: ${err instanceof Error ? err.message : String(err)}`);
   }
-  if (columns.length === 0 && !problems.some((p) => p.startsWith('schema'))) {
+  if (columns.length === 0 && !schemaError) {
     problems.push('schema must be a Zod object with at least one field');
   }
 
@@ -167,16 +188,12 @@ function validate(contract: ContractDefinition): ColumnDef[] {
   }
   const opNames = new Set(Object.keys(operations ?? {}));
 
-  // Authority rules are keyed by route name (see toHonoRouter) or operation name.
-  const routeNames = new Set(Object.keys(contract.surfaces?.api?.routes ?? {}));
   const authority = contract.authority;
   if (!authority || typeof authority !== 'object') {
     problems.push('authority must be an object');
   } else {
-    for (const name of Object.keys(authority)) {
-      if (!opNames.has(name) && !routeNames.has(name)) {
-        problems.push(`authority names "${name}", which is neither an operation nor a route`);
-      }
+    for (const [name, rule] of Object.entries(authority)) {
+      problems.push(...authRuleProblems(name, rule));
     }
   }
 
@@ -187,8 +204,9 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     if (surfaces.db && !TABLE_RE.test(surfaces.db.table ?? '')) {
       problems.push(`surfaces.db.table must be an identifier, got ${JSON.stringify(surfaces.db.table)}`);
     }
-    if (surfaces.api && !BASE_PATH_RE.test(surfaces.api.basePath ?? '')) {
-      problems.push(`surfaces.api.basePath must start with "/" and use URL path characters, got ${JSON.stringify(surfaces.api.basePath)}`);
+    const basePath = surfaces.api?.basePath;
+    if (surfaces.api && basePath !== '' && (typeof basePath !== 'string' || !basePath.startsWith('/'))) {
+      problems.push(`surfaces.api.basePath must be empty or start with "/", got ${JSON.stringify(basePath)}`);
     }
   }
 
@@ -201,12 +219,24 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     if (!transitions || typeof transitions !== 'object') {
       problems.push('states.transitions must be an object');
     } else {
-      if (typeof initial !== 'string' || !(initial in transitions)) {
+      const states = new Set(Object.keys(transitions));
+      if (typeof initial !== 'string' || !states.has(initial)) {
         problems.push(`states.initial "${String(initial)}" is not a state in states.transitions`);
       }
       for (const [state, ops] of Object.entries(transitions)) {
-        for (const op of Object.keys(ops ?? {})) {
+        for (const [op, to] of Object.entries(ops ?? {})) {
           if (!opNames.has(op)) problems.push(`states.transitions.${state} names unknown operation "${op}"`);
+          if (to !== null && !states.has(to)) {
+            problems.push(`states.transitions.${state}.${op} targets unknown state "${String(to)}"`);
+          }
+        }
+      }
+      for (const [name, op] of Object.entries(operations ?? {})) {
+        const t = op?.transition;
+        if (!t || t.to === undefined) continue;
+        if (!states.has(t.to)) problems.push(`operations.${name}.transition.to "${t.to}" is not a state`);
+        for (const from of Array.isArray(t.from) ? t.from : [t.from]) {
+          if (!states.has(from)) problems.push(`operations.${name}.transition.from "${from}" is not a state`);
         }
       }
     }
@@ -219,7 +249,11 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     if (!inv || typeof inv.description !== 'string' || inv.description.trim() === '') {
       problems.push(`invariants[${i}] needs a description`);
     }
-    for (const op of inv?.appliesTo ?? []) {
+    if (!inv || !Array.isArray(inv.appliesTo)) {
+      problems.push(`invariants[${i}].appliesTo must be an array of operation names`);
+      return;
+    }
+    for (const op of inv.appliesTo) {
       if (!opNames.has(op)) problems.push(`invariants[${i}] applies to unknown operation "${op}"`);
     }
   });
@@ -228,6 +262,23 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     throw new Error(`generateADF(${label}): invalid contract:\n- ${problems.join('\n- ')}`);
   }
   return columns;
+}
+
+function authRuleProblems(name: string, rule: unknown): string[] {
+  const r = rule as Partial<{ requires: string; ownerField: unknown; roles: unknown }> | null;
+  if (!r || typeof r !== 'object' || typeof r.requires !== 'string' || !AUTH_KINDS.has(r.requires)) {
+    return [`authority.${name} must require one of public, authenticated, owner, role`];
+  }
+  if (r.requires === 'owner' && (typeof r.ownerField !== 'string' || r.ownerField.trim() === '')) {
+    return [`authority.${name} requires owner but has no ownerField`];
+  }
+  if (
+    r.requires === 'role' &&
+    (!Array.isArray(r.roles) || r.roles.length === 0 || r.roles.some((x) => typeof x !== 'string' || x.trim() === ''))
+  ) {
+    return [`authority.${name} requires role but has no roles`];
+  }
+  return [];
 }
 
 // ── Rendering helpers ────────────────────────────────────────────────────
@@ -242,7 +293,20 @@ function oneLine(text: string): string {
 }
 
 function unique(values: string[]): string[] {
-  return [...new Set(values.map(oneLine).filter((v) => v !== ''))];
+  return [...new Set(values)];
+}
+
+/** Charter's matchable form: letters and digits only, de-duplicated case-insensitively. */
+function triggerTokens(values: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of values) {
+    const token = value.replace(/[^A-Za-z0-9]/g, '');
+    if (token.length < 2 || seen.has(token.toLowerCase())) continue;
+    seen.add(token.toLowerCase());
+    out.push(token);
+  }
+  return out;
 }
 
 function joinPath(basePath: string, path: string): string {
@@ -250,14 +314,22 @@ function joinPath(basePath: string, path: string): string {
   return `${basePath.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
-function renderColumn(c: ColumnDef): string {
-  const parts = [c.name, c.sqlType];
-  if (c.isPrimaryKey) parts.push('PRIMARY KEY');
-  if (!c.nullable) parts.push('NOT NULL');
-  if (c.defaultValue !== null) parts.push(`DEFAULT ${c.defaultValue}`);
+/**
+ * The column exactly as generateSQL defines it, then its CHECK constraint, then
+ * a reference note. References are informational only: generateSQL writes them
+ * as comments, not FOREIGN KEY constraints.
+ */
+function renderColumn(
+  c: ColumnDef,
+  uniqueCols: ReadonlySet<string>,
+  overrides: Record<string, { default?: string }>,
+): string {
+  const parts = [columnDefinition(c, uniqueCols, overrides)];
   if (c.checkConstraint) parts.push(c.checkConstraint);
-  if (c.isRef && c.refTable) parts.push(`REFERENCES ${c.refTable}(${c.refField ?? 'id'})`);
-  return parts.join(' ');
+  if (c.isRef && c.refTable) {
+    parts.push(`refers to ${c.refTable}(${c.refField ?? 'id'}), informational only (no FOREIGN KEY constraint)`);
+  }
+  return parts.join('; ');
 }
 
 function renderOperation(name: string, op: ContractOperation): string {
@@ -265,8 +337,9 @@ function renderOperation(name: string, op: ContractOperation): string {
   const t = op.transition;
   if (t) {
     if (t.to !== undefined) {
-      const from = Array.isArray(t.from) ? t.from.join(' | ') : t.from;
-      parts.push(`moves ${from} -> ${t.to}`);
+      const from = Array.isArray(t.from) ? t.from : [t.from];
+      // `from: []` is how a contract marks the operation that creates the entity.
+      parts.push(from.length === 0 ? `creates in state ${t.to}` : `moves ${from.join(' | ')} -> ${t.to}`);
     }
     const writes = Object.keys(t.writes ?? {});
     if (writes.length > 0) parts.push(`writes ${writes.join(', ')}`);
@@ -287,7 +360,5 @@ function renderAuth(rule: AuthRequirement): string {
       return `owner only (field ${rule.ownerField})`;
     case 'role':
       return `role ${rule.roles.join(' or ')}`;
-    default:
-      return 'unknown rule';
   }
 }

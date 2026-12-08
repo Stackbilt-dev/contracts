@@ -267,7 +267,7 @@ Renders the contract as a [Charter](https://github.com/Stackbilt-dev/charter) AD
 Returns an `ADFModule`:
 - `filename` — suggested file name under `.ai/` (`cc-task.adf` for `CcTask`)
 - `content` — the module text (ADF 0.1)
-- `triggers` — trigger keywords: contract name, table, API base path
+- `triggers` — trigger keywords from the contract name, table and API base path, letters and digits only because Charter strips other characters from a task's words (`cc_tasks` → `cctasks`, `/api/recipes` → `apirecipes`)
 - `manifestEntry` — the `ON_DEMAND` line for `.ai/manifest.adf`
 
 ```typescript
@@ -277,19 +277,19 @@ import { generateADF } from '@stackbilt/contracts';
 const mod = generateADF(RecipeContract);
 writeFileSync(`.ai/${mod.filename}`, mod.content);
 // then add to .ai/manifest.adf under 📂 ON_DEMAND:
-//   - recipe.adf (Triggers on: Recipe, recipes, /api/recipes)
+//   - recipe.adf (Triggers on: Recipe, recipes, apirecipes)
 console.log(mod.manifestEntry);
 ```
 
 **Output includes:**
-- Fields with SQL types, `NOT NULL`, defaults, `CHECK` and `REFERENCES`
+- Fields exactly as `generateSQL` defines them (type, `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, defaults including `columnOverrides`), their `CHECK` constraints, and references, marked informational because `generateSQL` emits no `FOREIGN KEY`
 - API routes with full paths
 - Operations with transitions, guarded writes and emitted events
 - The state machine, including terminal states
-- Authority rules per route and operation, marked load-bearing. A route with no rule is called out, because `toHonoRouter` mounts it without an auth check.
+- Authority rules, marked load-bearing. `toHonoRouter` and `generateRoutes` apply rules by route name only, so the module calls out a route with no rule (mounted without an auth check) and a rule whose name is not a route (declared only, not enforced by this package).
 - Invariants as load-bearing constraints
 
-Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: a non-semver `version`, an empty `description`, a schema with no fields, authority keys that match no route or operation, and state transitions or invariants that name unknown operations.
+Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: an empty `version` or `description`, a schema with no fields, a malformed authority rule (unknown kind, `owner` without `ownerField`, `role` without roles), a state machine whose field, initial state, transitions or targets don't match the schema, its states and its operations, and invariants without `appliesTo` or naming unknown operations.
 
 ## Introspection
 

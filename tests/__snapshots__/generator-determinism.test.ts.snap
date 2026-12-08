@@ -12,14 +12,14 @@ exports[`generator outputs are deterministic and pinned > CcTask > adf is stable
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
+  - id TEXT PRIMARY KEY
   - title TEXT NOT NULL
   - prompt TEXT NOT NULL
-  - repo TEXT NOT NULL DEFAULT "aegis"
-  - category TEXT NOT NULL DEFAULT "feature" CHECK (category IN ('docs', 'tests', 'research', 'bugfix', 'feature', 'refactor', 'deploy'))
-  - status TEXT NOT NULL DEFAULT "pending" CHECK (status IN ('pending', 'running', 'completed', 'failed', 'cancelled'))
-  - authority TEXT NOT NULL DEFAULT "operator" CHECK (authority IN ('operator', 'auto_safe', 'proposed'))
-  - executor TEXT NOT NULL DEFAULT "claude_code" CHECK (executor IN ('claude_code', 'workers_ai', 'do_sandbox', 'tarotscript'))
+  - repo TEXT NOT NULL DEFAULT 'aegis'
+  - category TEXT NOT NULL DEFAULT 'feature'; CHECK (category IN ('docs', 'tests', 'research', 'bugfix', 'feature', 'refactor', 'deploy'))
+  - status TEXT NOT NULL DEFAULT 'pending'; CHECK (status IN ('pending', 'running', 'completed', 'failed', 'cancelled'))
+  - authority TEXT NOT NULL DEFAULT 'operator'; CHECK (authority IN ('operator', 'auto_safe', 'proposed'))
+  - executor TEXT NOT NULL DEFAULT 'claude_code'; CHECK (executor IN ('claude_code', 'workers_ai', 'do_sandbox', 'tarotscript'))
   - priority INTEGER NOT NULL DEFAULT 5
   - max_turns INTEGER
   - completion_signal TEXT
@@ -29,11 +29,11 @@ exports[`generator outputs are deterministic and pinned > CcTask > adf is stable
   - failure_kind TEXT
   - exit_code INTEGER
   - pr_url TEXT
-  - business_unit TEXT NOT NULL DEFAULT "stackbilt"
-  - created_at TEXT NOT NULL
+  - business_unit TEXT NOT NULL DEFAULT 'stackbilt'
+  - created_at TEXT NOT NULL DEFAULT (datetime('now'))
   - started_at TEXT
   - completed_at TEXT
-  - created_by TEXT NOT NULL DEFAULT "operator"
+  - created_by TEXT NOT NULL DEFAULT 'operator'
   - depends_on TEXT
   - blocked_by TEXT
   - allowed_tools TEXT
@@ -48,7 +48,7 @@ exports[`generator outputs are deterministic and pinned > CcTask > adf is stable
   - utility_json TEXT
 
 ⚙️ OPERATIONS:
-  - create: moves -> pending; returns the entity; emits cc_task.created
+  - create: creates in state pending; returns the entity; emits cc_task.created
   - claim: moves pending -> running; returns the entity; emits cc_task.claimed
   - complete: moves running -> completed; returns the entity; emits cc_task.completed
   - fail: moves running -> failed; returns the entity; emits cc_task.failed
@@ -64,11 +64,11 @@ exports[`generator outputs are deterministic and pinned > CcTask > adf is stable
   - cancelled: (terminal)
 
 🔐 AUTHORITY [load-bearing]:
-  - create: role operator or system
-  - claim: role system
-  - complete: role system
-  - fail: role system
-  - cancel: role operator or system
+  - create: role operator or system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - claim: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - complete: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - fail: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - cancel: role operator or system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
 "
 `;
 
@@ -518,11 +518,11 @@ exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is 
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
-  - act_type TEXT NOT NULL CHECK (act_type IN ('chat_dispatch', 'dreaming_synthesis', 'self_improvement_pr', 'goal_execution', 'content_generation', 'memory_consolidation', 'cc_task_completion'))
+  - id TEXT PRIMARY KEY
+  - act_type TEXT NOT NULL; CHECK (act_type IN ('chat_dispatch', 'dreaming_synthesis', 'self_improvement_pr', 'goal_execution', 'content_generation', 'memory_consolidation', 'cc_task_completion'))
   - actor TEXT NOT NULL
-  - status TEXT NOT NULL DEFAULT "sealed" CHECK (status IN ('sealed', 'scored'))
-  - ts TEXT NOT NULL
+  - status TEXT NOT NULL DEFAULT 'sealed'; CHECK (status IN ('sealed', 'scored'))
+  - ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   - metric_score REAL
   - metric_detail TEXT
   - rationale TEXT NOT NULL
@@ -536,7 +536,7 @@ exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is 
   - receipt_ref TEXT NOT NULL
 
 ⚙️ OPERATIONS:
-  - seal: moves -> sealed; returns the entity; emits cognitive_act.sealed
+  - seal: creates in state sealed; returns the entity; emits cognitive_act.sealed
   - score: moves sealed -> scored; returns the entity; emits cognitive_act.scored
 
 🔄 STATES:
@@ -546,8 +546,8 @@ exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is 
   - scored: (terminal)
 
 🔐 AUTHORITY [load-bearing]:
-  - seal: role system
-  - score: role system
+  - seal: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - score: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
 
 ⚠️ CONSTRAINTS [load-bearing]:
   - scored_requires_metric_score: A scored act must have a non-null metric_score (applies to: score)
@@ -780,20 +780,20 @@ exports[`generator outputs are deterministic and pinned > Entitlement > adf is s
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
+  - id TEXT PRIMARY KEY
   - product_key TEXT NOT NULL
-  - access_state TEXT NOT NULL DEFAULT "preview" CHECK (access_state IN ('preview', 'full', 'expired', 'revoked'))
+  - access_state TEXT NOT NULL DEFAULT 'preview'; CHECK (access_state IN ('preview', 'full', 'expired', 'revoked'))
   - subject_id TEXT
   - subject_email TEXT
   - credential_ref TEXT
   - device_id TEXT
-  - verification_source TEXT NOT NULL DEFAULT "offline_preview" CHECK (verification_source IN ('offline_preview', 'provider_api', 'manual_override'))
+  - verification_source TEXT NOT NULL DEFAULT 'offline_preview'; CHECK (verification_source IN ('offline_preview', 'provider_api', 'manual_override'))
   - granted_at TEXT
   - expires_at TEXT
   - revoked_at TEXT
   - revoked_reason TEXT
-  - created_at TEXT NOT NULL
-  - updated_at TEXT NOT NULL
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
 🌐 API:
   - beginPreview: POST /api/entitlements/preview
@@ -1787,19 +1787,19 @@ exports[`generator outputs are deterministic and pinned > MediaAsset > adf is st
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
+  - id TEXT PRIMARY KEY
   - asset_key TEXT NOT NULL
   - title TEXT NOT NULL
-  - role TEXT NOT NULL CHECK (role IN ('menu_theme', 'ambient_bed', 'featured_song', 'stinger', 'narration'))
-  - status TEXT NOT NULL DEFAULT "draft" CHECK (status IN ('draft', 'prompt_captured', 'generated', 'normalized', 'available', 'deprecated'))
+  - role TEXT NOT NULL; CHECK (role IN ('menu_theme', 'ambient_bed', 'featured_song', 'stinger', 'narration'))
+  - status TEXT NOT NULL DEFAULT 'draft'; CHECK (status IN ('draft', 'prompt_captured', 'generated', 'normalized', 'available', 'deprecated'))
   - source_path TEXT
   - normalized_path TEXT
   - prompt_spec TEXT
   - content_spec TEXT
   - notes TEXT
   - provider_metadata TEXT NOT NULL
-  - created_at TEXT NOT NULL
-  - updated_at TEXT NOT NULL
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
 🌐 API:
   - registerDraft: POST /api/media-assets
@@ -3167,7 +3167,7 @@ exports[`generator outputs are deterministic and pinned > Recipe > adf is stable
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
+  - id TEXT PRIMARY KEY
   - user_id TEXT NOT NULL
   - title TEXT NOT NULL
   - description TEXT
@@ -3176,12 +3176,12 @@ exports[`generator outputs are deterministic and pinned > Recipe > adf is stable
   - servings INTEGER NOT NULL
   - prep_time_minutes INTEGER NOT NULL
   - cook_time_minutes INTEGER NOT NULL
-  - difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard'))
+  - difficulty TEXT NOT NULL; CHECK (difficulty IN ('easy', 'medium', 'hard'))
   - tags TEXT NOT NULL
-  - status TEXT NOT NULL DEFAULT "draft" CHECK (status IN ('draft', 'published', 'archived'))
+  - status TEXT NOT NULL DEFAULT 'draft'; CHECK (status IN ('draft', 'published', 'archived'))
   - published_at TEXT
-  - created_at TEXT NOT NULL
-  - updated_at TEXT NOT NULL
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
 🌐 API:
   - create: POST /api/recipes
@@ -4273,13 +4273,13 @@ exports[`generator outputs are deterministic and pinned > User > adf is stable a
   - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
 
 🧾 FIELDS:
-  - id TEXT PRIMARY KEY NOT NULL
-  - email TEXT NOT NULL
+  - id TEXT PRIMARY KEY
+  - email TEXT NOT NULL UNIQUE
   - name TEXT NOT NULL
-  - status TEXT NOT NULL DEFAULT "active" CHECK (status IN ('active', 'suspended', 'deleted'))
-  - tier TEXT NOT NULL DEFAULT "free" CHECK (tier IN ('free', 'hobby', 'pro'))
-  - created_at TEXT NOT NULL
-  - updated_at TEXT NOT NULL
+  - status TEXT NOT NULL DEFAULT 'active'; CHECK (status IN ('active', 'suspended', 'deleted'))
+  - tier TEXT NOT NULL DEFAULT 'free'; CHECK (tier IN ('free', 'hobby', 'pro'))
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 
 🌐 API:
   - create: POST /api/users
