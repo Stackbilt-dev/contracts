@@ -99,6 +99,9 @@ export const InitializeResultSchema = z.object({
   serverInfo: z.object({
     name: z.string(),
     version: z.string(),
+    /** Optional server metadata. `products`, `toolSummary`, `riskLevels` and
+     * `session` reflect one server's product model rather than the MCP spec;
+     * they are kept for compatibility and planned for removal in 1.0. */
     metadata: z
       .object({
         products: z.array(z.object({ name: z.string(), prefix: z.string(), status: z.string() })).optional(),

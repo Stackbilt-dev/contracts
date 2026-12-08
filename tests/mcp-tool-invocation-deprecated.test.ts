@@ -25,12 +25,36 @@ describe('deprecated MCP transport and auth exports', () => {
       expect(McpTransportRequirementsSchema.safeParse(valid).success).toBe(true);
     });
 
+    it('still accepts its optional headers', () => {
+      const result = McpTransportRequirementsSchema.safeParse({
+        ...valid,
+        headers: {
+          ...valid.headers,
+          Accept: 'application/json',
+          'MCP-Session-Id': 'session-1',
+          'X-Internal-User': 'caller-1',
+        },
+      });
+      expect(result.success).toBe(true);
+    });
+
     it('still rejects a non-Bearer Authorization header', () => {
       const result = McpTransportRequirementsSchema.safeParse({
         ...valid,
         headers: { ...valid.headers, Authorization: 'Basic abc' },
       });
       expect(result.success).toBe(false);
+    });
+
+    it('still pins method, path and Content-Type to their literals', () => {
+      expect(McpTransportRequirementsSchema.safeParse({ ...valid, method: 'GET' }).success).toBe(false);
+      expect(McpTransportRequirementsSchema.safeParse({ ...valid, path: '/' }).success).toBe(false);
+      expect(
+        McpTransportRequirementsSchema.safeParse({
+          ...valid,
+          headers: { ...valid.headers, 'Content-Type': 'text/plain' },
+        }).success,
+      ).toBe(false);
     });
   });
 
