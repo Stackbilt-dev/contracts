@@ -6,7 +6,7 @@
 
 - **`generateADF(contract)`** and the **`ADFModule`** type (`src/generators/adf.ts`, also exported from `@stackbilt/contracts/generators`). It renders a contract as a Charter ADF on-demand context module, so an AI agent loads an entity's context only when a task mentions it. The module covers:
   - fields exactly as `generateSQL` defines them, including `UNIQUE` and `columnOverrides` defaults; references are marked informational, since no `FOREIGN KEY` is emitted;
-  - API routes (also when `basePath` is empty), operations (transitions, declared creation state, guarded writes, emitted events) and the state machine. `toHonoRouter` and `generateRoutes` guard state with each operation's `transition` and never read `states.transitions`, so every disagreement between the two is listed as a `mismatch:` line, including map edges for operations with no from/to transition (the shipped `MediaAssetContract` has three mismatches, `RecipeContract` one);
+  - API routes (also when `basePath` is empty), operations (transitions, declared creation state with a warning when a creating operation is mounted as a route, which the routers cannot create through, guarded writes, emitted events) and the state machine. `toHonoRouter` and `generateRoutes` guard state with each operation's `transition` and never read `states.transitions`, so every disagreement between the two is listed as a `mismatch:` line, including map edges for operations with no from/to transition (the shipped `MediaAssetContract` has three mismatches, `RecipeContract` one);
   - authority (load-bearing). `toHonoRouter` and `generateRoutes` apply rules by route name only, so a route with no rule is called out as mounted without an auth check, and a rule whose name is not a route is marked as declared only;
   - invariants (load-bearing), each noting that the generated routes do not check it.
 
@@ -19,7 +19,7 @@
 
 ### Tests
 
-- New `tests/generate-adf.test.ts` (92 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 26 kinds of invalid metadata.
+- New `tests/generate-adf.test.ts` (94 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 27 kinds of invalid metadata.
 - `tests/generator-determinism.test.ts` now snapshots `generateADF` output for the 6 shipped contracts (6 new snapshots, none of the existing ones changed).
 
 ### Build

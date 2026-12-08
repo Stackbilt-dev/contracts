@@ -99,7 +99,7 @@ export function generateADF(contract: ContractDefinition): ADFModule {
   }
 
   if (operations.length > 0) {
-    sections.push(list('⚙️ OPERATIONS', operations.map(([name, op]) => renderOperation(name, op))));
+    sections.push(list('⚙️ OPERATIONS', operations.map(([name, op]) => renderOperation(name, op, routeNames.includes(name)))));
   }
 
   if (contract.states) {
@@ -233,7 +233,9 @@ function validate(contract: ContractDefinition): ColumnDef[] {
       // The states are the state field's enum values when it is an enum (so a
       // terminal state may be left out of transitions, and every key must be
       // a value); otherwise exactly the keys of transitions.
-      const enumValues = columns.length > 0 ? extractEnums(contract.schema)[toSnakeCase(String(field))] : undefined;
+      const enums = columns.length > 0 ? extractEnums(contract.schema) : {};
+      const fieldKey = toSnakeCase(String(field));
+      const enumValues = Object.prototype.hasOwnProperty.call(enums, fieldKey) ? enums[fieldKey] : undefined;
       const listed = Object.keys(transitions);
       const states = new Set(enumValues ?? listed);
       if (enumValues) {
@@ -318,8 +320,9 @@ function stateMismatches(contract: ContractDefinition): string[] {
     for (const [opName, to] of Object.entries(ops ?? {})) {
       const t = contract.operations[opName]?.transition;
       if (!t || t.to === undefined) {
+        const effect = to === null ? 'does not check the state before deleting' : 'neither checks nor changes the state';
         out.push(
-          `mismatch: state map lists ${state}: ${opName} -> ${to ?? '(deleted)'}, but operation ${opName} declares no from/to transition, so its route neither checks nor changes the state`,
+          `mismatch: state map lists ${state}: ${opName} -> ${to ?? '(deleted)'}, but operation ${opName} declares no from/to transition, so its route ${effect}`,
         );
         continue;
       }
@@ -400,15 +403,24 @@ function renderColumn(
   return parts.join('; ');
 }
 
-function renderOperation(name: string, op: ContractOperation): string {
+function renderOperation(name: string, op: ContractOperation, routed: boolean): string {
   const parts: string[] = [];
   const t = op.transition;
   if (t) {
     if (t.to !== undefined) {
       const from = Array.isArray(t.from) ? t.from : [t.from];
-      // `from: []` marks the creating operation. The create route inserts the input
-      // fields only, so the stored state is the column default, hence "declares".
-      parts.push(from.length === 0 ? `declares creation in state ${t.to}` : `moves ${from.join(' | ')} -> ${t.to}`);
+      // `from: []` marks the creating operation. Neither router creates through
+      // it: a route whose operation has a transition goes to the transition
+      // handler, which loads an existing row by :id. Hence "declares", and the
+      // warning below when such an operation is mounted as a route.
+      if (from.length === 0) {
+        parts.push(`declares creation in state ${t.to}`);
+        if (routed) {
+          parts.push('its route goes to the transition handler, which needs an existing :id, so it cannot create; create through a handler you write');
+        }
+      } else {
+        parts.push(`moves ${from.join(' | ')} -> ${t.to}`);
+      }
     }
     const writes = Object.keys(t.writes ?? {});
     if (writes.length > 0) parts.push(`writes ${writes.join(', ')}`);

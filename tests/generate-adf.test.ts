@@ -163,6 +163,24 @@ describe('generateADF — details', () => {
     for (const line of ops) expect(line).not.toMatch(/moves\s+->/);
   });
 
+  it('warns when a creating operation is mounted as a route, which cannot create', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      operations: {
+        create: { input: z.object({}), output: 'self' as const, transition: { from: [], to: 'draft' } },
+        launch: base.operations.launch,
+      },
+      surfaces: { ...base.surfaces, api: { basePath: '/api/widgets', routes: { create: { method: 'POST', path: '/' } } } },
+    });
+    const ops = items(parseAdf(generateADF(contract).content), 'OPERATIONS');
+    expect(ops.find((l) => l.startsWith('create: '))).toBe(
+      'create: declares creation in state draft; its route goes to the transition handler, which needs an existing :id, so it cannot create; create through a handler you write; returns the entity',
+    );
+    const unrouted = items(parseAdf(generateADF(CcTaskContract).content), 'OPERATIONS');
+    expect(unrouted.find((l) => l.startsWith('create: '))).not.toMatch(/cannot create/);
+  });
+
   it('describes references as informational, not as foreign keys', () => {
     const base = minimal();
     const contract = defineContract({
@@ -236,7 +254,7 @@ describe('generateADF — details', () => {
   it('flags map edges whose operation has no from/to transition (routes do not enforce them)', () => {
     const recipe = items(parseAdf(generateADF(RecipeContract).content), 'STATES');
     expect(recipe.filter((l) => l.startsWith('mismatch: '))).toEqual([
-      'mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route neither checks nor changes the state',
+      'mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route does not check the state before deleting',
     ]);
     const base = minimal();
     const contract = defineContract({
@@ -477,6 +495,11 @@ describe('generateADF — rejects missing or invalid metadata', () => {
         },
       },
       /operations.launch.transition.from "ghost" is not a state/,
+    ],
+    [
+      'state field named like an Object.prototype key',
+      { states: { field: 'constructor', initial: 'draft', transitions: { draft: {} } } },
+      /states.field "constructor" is not a schema field/,
     ],
     [
       'invariant without appliesTo',
