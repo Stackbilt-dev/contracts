@@ -1,5 +1,77 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`generator outputs are deterministic and pinned > CcTask > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: CcTask contract v1.0.0: AEGIS Claude Code task queue — autonomous task dispatch and tracking
+
+📋 CONTEXT:
+  - entity: CcTask
+  - version: 1.0.0
+  - table: cc_tasks
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - title TEXT NOT NULL
+  - prompt TEXT NOT NULL
+  - repo TEXT NOT NULL DEFAULT 'aegis'
+  - category TEXT NOT NULL DEFAULT 'feature'; CHECK (category IN ('docs', 'tests', 'research', 'bugfix', 'feature', 'refactor', 'deploy'))
+  - status TEXT NOT NULL DEFAULT 'pending'; CHECK (status IN ('pending', 'running', 'completed', 'failed', 'cancelled'))
+  - authority TEXT NOT NULL DEFAULT 'operator'; CHECK (authority IN ('operator', 'auto_safe', 'proposed'))
+  - executor TEXT NOT NULL DEFAULT 'claude_code'; CHECK (executor IN ('claude_code', 'workers_ai', 'do_sandbox', 'tarotscript'))
+  - priority INTEGER NOT NULL DEFAULT 5
+  - max_turns INTEGER
+  - completion_signal TEXT
+  - session_id TEXT
+  - result TEXT
+  - error TEXT
+  - failure_kind TEXT
+  - exit_code INTEGER
+  - pr_url TEXT
+  - business_unit TEXT NOT NULL DEFAULT 'stackbilt'
+  - created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  - started_at TEXT
+  - completed_at TEXT
+  - created_by TEXT NOT NULL DEFAULT 'operator'
+  - depends_on TEXT
+  - blocked_by TEXT
+  - allowed_tools TEXT
+  - github_issue_repo TEXT
+  - github_issue_number INTEGER
+  - preflight_json TEXT
+  - retryable INTEGER NOT NULL DEFAULT 0
+  - autopsy_json TEXT
+  - adversarial_json TEXT
+  - job_id TEXT
+  - branch TEXT
+  - utility_json TEXT
+
+⚙️ OPERATIONS:
+  - create: declares creation in state pending; returns the entity; emits cc_task.created
+  - claim: moves pending -> running; returns the entity; emits cc_task.claimed
+  - complete: moves running -> completed; returns the entity; emits cc_task.completed
+  - fail: moves running -> failed; returns the entity; emits cc_task.failed
+  - cancel: moves pending | running -> cancelled; returns the entity; emits cc_task.cancelled
+
+🔄 STATES:
+  - field: status
+  - initial: pending
+  - pending: claim -> running, cancel -> cancelled
+  - running: complete -> completed, fail -> failed, cancel -> cancelled
+  - completed: (terminal)
+  - failed: (terminal)
+  - cancelled: (terminal)
+
+🔐 AUTHORITY [load-bearing]:
+  - create: role operator or system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - claim: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - complete: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - fail: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - cancel: role operator or system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+"
+`;
+
 exports[`generator outputs are deterministic and pinned > CcTask > apiTypes is stable across runs and matches its snapshot 1`] = `
 "// API types for CcTask — generated from @stackbilt/contracts
 // Contract version: 1.0.0
@@ -434,6 +506,54 @@ describe('CcTask state transitions', () => {
 "
 `;
 
+exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: CognitiveAct contract v1.0.0: Tamper-evident record of every autonomous AEGIS act, sealed via audit-chain
+
+📋 CONTEXT:
+  - entity: CognitiveAct
+  - version: 1.0.0
+  - table: cognitive_acts
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - act_type TEXT NOT NULL; CHECK (act_type IN ('chat_dispatch', 'dreaming_synthesis', 'self_improvement_pr', 'goal_execution', 'content_generation', 'memory_consolidation', 'cc_task_completion'))
+  - actor TEXT NOT NULL
+  - status TEXT NOT NULL DEFAULT 'sealed'; CHECK (status IN ('sealed', 'scored'))
+  - ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - metric_score REAL
+  - metric_detail TEXT
+  - rationale TEXT NOT NULL
+  - classification TEXT
+  - cost_usd REAL
+  - latency_ms INTEGER
+  - input_ref TEXT
+  - output_ref TEXT
+  - prev_hash TEXT NOT NULL
+  - chain_hash TEXT NOT NULL
+  - receipt_ref TEXT NOT NULL
+
+⚙️ OPERATIONS:
+  - seal: declares creation in state sealed; returns the entity; emits cognitive_act.sealed
+  - score: moves sealed -> scored; returns the entity; emits cognitive_act.scored
+
+🔄 STATES:
+  - field: status
+  - initial: sealed
+  - sealed: score -> scored
+  - scored: (terminal)
+
+🔐 AUTHORITY [load-bearing]:
+  - seal: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+  - score: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
+
+⚠️ CONSTRAINTS [load-bearing]:
+  - scored_requires_metric_score: A scored act must have a non-null metric_score (applies to: score; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+"
+`;
+
 exports[`generator outputs are deterministic and pinned > CognitiveAct > apiTypes is stable across runs and matches its snapshot 1`] = `
 "// API types for CognitiveAct — generated from @stackbilt/contracts
 // Contract version: 1.0.0
@@ -645,6 +765,69 @@ describe('CognitiveAct invariants', () => {
   });
 
 });"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: Entitlement contract v1.0.0: Generic preview/full access entitlement with credential verification lifecycle
+
+📋 CONTEXT:
+  - entity: Entitlement
+  - version: 1.0.0
+  - table: entitlements
+  - api base path: /api/entitlements
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - product_key TEXT NOT NULL
+  - access_state TEXT NOT NULL DEFAULT 'preview'; CHECK (access_state IN ('preview', 'full', 'expired', 'revoked'))
+  - subject_id TEXT
+  - subject_email TEXT
+  - credential_ref TEXT
+  - device_id TEXT
+  - verification_source TEXT NOT NULL DEFAULT 'offline_preview'; CHECK (verification_source IN ('offline_preview', 'provider_api', 'manual_override'))
+  - granted_at TEXT
+  - expires_at TEXT
+  - revoked_at TEXT
+  - revoked_reason TEXT
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+🌐 API:
+  - beginPreview: POST /api/entitlements/preview
+  - verifyCredential: POST /api/entitlements/:id/verify
+  - expire: POST /api/entitlements/:id/expire
+  - revoke: POST /api/entitlements/:id/revoke
+  - resetToPreview: POST /api/entitlements/:id/reset
+
+⚙️ OPERATIONS:
+  - beginPreview: returns the entity; emits entitlement.preview_started
+  - verifyCredential: moves preview | expired -> full; returns the entity; emits entitlement.verified
+  - expire: moves full -> expired; returns the entity; emits entitlement.expired
+  - revoke: moves preview | full | expired -> revoked; returns the entity; emits entitlement.revoked
+  - resetToPreview: moves full | expired | revoked -> preview; returns the entity; emits entitlement.reset_preview
+
+🔄 STATES:
+  - field: accessState
+  - initial: preview
+  - preview: verifyCredential -> full, revoke -> revoked
+  - full: expire -> expired, revoke -> revoked, resetToPreview -> preview
+  - expired: verifyCredential -> full, revoke -> revoked, resetToPreview -> preview
+  - revoked: resetToPreview -> preview
+
+🔐 AUTHORITY [load-bearing]:
+  - beginPreview: public
+  - verifyCredential: public
+  - expire: role system or admin
+  - revoke: role admin
+  - resetToPreview: role admin
+
+⚠️ CONSTRAINTS [load-bearing]:
+  - full_requires_credential_and_grant_time: Full access must be backed by a credentialRef and grantedAt timestamp (applies to: verifyCredential, resetToPreview; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+  - revoked_requires_reason: Revoked access must include a reason (applies to: revoke; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+"
 `;
 
 exports[`generator outputs are deterministic and pinned > Entitlement > apiTypes is stable across runs and matches its snapshot 1`] = `
@@ -1589,6 +1772,78 @@ describe('Entitlement generated route handlers', () => {
     expect(statements.some(sql => sql.includes('entitlements'))).toBe(true);
   });
 });"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: MediaAsset contract v1.0.0: Generated media lifecycle with provider provenance attestation
+
+📋 CONTEXT:
+  - entity: MediaAsset
+  - version: 1.0.0
+  - table: media_assets
+  - api base path: /api/media-assets
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - asset_key TEXT NOT NULL
+  - title TEXT NOT NULL
+  - role TEXT NOT NULL; CHECK (role IN ('menu_theme', 'ambient_bed', 'featured_song', 'stinger', 'narration'))
+  - status TEXT NOT NULL DEFAULT 'draft'; CHECK (status IN ('draft', 'prompt_captured', 'generated', 'normalized', 'available', 'deprecated'))
+  - source_path TEXT
+  - normalized_path TEXT
+  - prompt_spec TEXT
+  - content_spec TEXT
+  - notes TEXT
+  - provider_metadata TEXT NOT NULL
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+🌐 API:
+  - registerDraft: POST /api/media-assets
+  - capturePrompt: POST /api/media-assets/:id/prompt
+  - attachGeneratedFile: POST /api/media-assets/:id/generated
+  - attachNormalizedFile: POST /api/media-assets/:id/normalized
+  - recordProviderMetadata: POST /api/media-assets/:id/provenance/provider
+  - publishAvailable: POST /api/media-assets/:id/publish
+  - deprecate: POST /api/media-assets/:id/deprecate
+
+⚙️ OPERATIONS:
+  - registerDraft: returns the entity; emits media_asset.registered
+  - capturePrompt: moves draft | prompt_captured -> prompt_captured; returns the entity; emits media_asset.prompt_captured
+  - attachGeneratedFile: moves prompt_captured | generated -> generated; returns the entity; emits media_asset.generated_attached
+  - attachNormalizedFile: moves generated | normalized -> normalized; returns the entity; emits media_asset.normalized_attached
+  - recordProviderMetadata: returns the entity; emits media_asset.metadata_recorded
+  - publishAvailable: moves normalized -> available; returns the entity; emits media_asset.available
+  - deprecate: moves draft | prompt_captured | generated | normalized | available -> deprecated; returns the entity; emits media_asset.deprecated
+
+🔄 STATES:
+  - field: status
+  - initial: draft
+  - draft: capturePrompt -> prompt_captured, deprecate -> deprecated
+  - prompt_captured: attachGeneratedFile -> generated, deprecate -> deprecated
+  - generated: attachNormalizedFile -> normalized, deprecate -> deprecated
+  - normalized: publishAvailable -> available, deprecate -> deprecated
+  - available: deprecate -> deprecated
+  - deprecated: (terminal)
+  - mismatch: operation capturePrompt allows prompt_captured -> prompt_captured, the state map lists no capturePrompt from prompt_captured; generated routes follow the operation
+  - mismatch: operation attachGeneratedFile allows generated -> generated, the state map lists no attachGeneratedFile from generated; generated routes follow the operation
+  - mismatch: operation attachNormalizedFile allows normalized -> normalized, the state map lists no attachNormalizedFile from normalized; generated routes follow the operation
+
+🔐 AUTHORITY [load-bearing]:
+  - registerDraft: role content_ops or admin
+  - capturePrompt: role content_ops or admin
+  - attachGeneratedFile: role content_ops or admin
+  - attachNormalizedFile: role content_ops or admin
+  - recordProviderMetadata: role content_ops or admin
+  - publishAvailable: role content_ops or admin
+  - deprecate: role content_ops or admin
+
+⚠️ CONSTRAINTS [load-bearing]:
+  - available_requires_normalized_path_and_metadata: Available asset must have normalized path and complete provider metadata (applies to: publishAvailable; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+"
 `;
 
 exports[`generator outputs are deterministic and pinned > MediaAsset > apiTypes is stable across runs and matches its snapshot 1`] = `
@@ -2902,6 +3157,73 @@ describe('MediaAsset generated route handlers', () => {
 });"
 `;
 
+exports[`generator outputs are deterministic and pinned > Recipe > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: Recipe contract v1.0.0: A cooking recipe with lifecycle management
+
+📋 CONTEXT:
+  - entity: Recipe
+  - version: 1.0.0
+  - table: recipes
+  - api base path: /api/recipes
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - user_id TEXT NOT NULL
+  - title TEXT NOT NULL
+  - description TEXT
+  - ingredients TEXT NOT NULL
+  - instructions TEXT NOT NULL
+  - servings INTEGER NOT NULL
+  - prep_time_minutes INTEGER NOT NULL
+  - cook_time_minutes INTEGER NOT NULL
+  - difficulty TEXT NOT NULL; CHECK (difficulty IN ('easy', 'medium', 'hard'))
+  - tags TEXT NOT NULL
+  - status TEXT NOT NULL DEFAULT 'draft'; CHECK (status IN ('draft', 'published', 'archived'))
+  - published_at TEXT
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+🌐 API:
+  - create: POST /api/recipes
+  - list: GET /api/recipes
+  - get: GET /api/recipes/:id
+  - update: PUT /api/recipes/:id
+  - publish: POST /api/recipes/:id/publish
+  - archive: POST /api/recipes/:id/archive
+  - delete: DELETE /api/recipes/:id
+
+⚙️ OPERATIONS:
+  - create: returns the entity; emits recipe.created
+  - update: returns the entity; emits recipe.updated
+  - publish: moves draft -> published; returns the entity; emits recipe.published
+  - archive: moves draft | published -> archived; returns the entity; emits recipe.archived
+  - delete: returns a custom shape
+
+🔄 STATES:
+  - field: status
+  - initial: draft
+  - draft: publish -> published, archive -> archived, delete -> (deleted)
+  - published: archive -> archived
+  - archived: (terminal)
+  - mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so no generated route enforces this edge
+
+🔐 AUTHORITY [load-bearing]:
+  - create: any authenticated caller
+  - list: public
+  - get: public
+  - update: owner only (field userId)
+  - publish: owner only (field userId)
+  - archive: owner only (field userId)
+  - delete: owner only (field userId)
+
+⚠️ CONSTRAINTS [load-bearing]:
+  - requires_ingredients: Published recipes must have at least one ingredient (applies to: publish; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+"
+`;
+
 exports[`generator outputs are deterministic and pinned > Recipe > apiTypes is stable across runs and matches its snapshot 1`] = `
 "// API types for Recipe — generated from @stackbilt/contracts
 // Contract version: 1.0.0
@@ -3940,6 +4262,59 @@ describe('Recipe generated route handlers', () => {
     expect(statements.some(sql => sql.includes('recipes'))).toBe(true);
   });
 });"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > adf is stable across runs and matches its snapshot 1`] = `
+"ADF: 0.1
+
+🎯 TASK: User contract v1.0.0: Platform user — ownership anchor for all ref() FK references
+
+📋 CONTEXT:
+  - entity: User
+  - version: 1.0.0
+  - table: users
+  - api base path: /api/users
+  - source of truth: the defineContract() call; change the contract, then regenerate SQL, routes, SDK and this module
+
+🧾 FIELDS:
+  - id TEXT PRIMARY KEY
+  - email TEXT NOT NULL UNIQUE
+  - name TEXT NOT NULL
+  - status TEXT NOT NULL DEFAULT 'active'; CHECK (status IN ('active', 'suspended', 'deleted'))
+  - tier TEXT NOT NULL DEFAULT 'free'; CHECK (tier IN ('free', 'hobby', 'pro'))
+  - created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  - updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+🌐 API:
+  - create: POST /api/users
+  - get: GET /api/users/:id
+  - update: PUT /api/users/:id
+  - suspend: POST /api/users/:id/suspend
+  - reactivate: POST /api/users/:id/reactivate
+  - delete: DELETE /api/users/:id
+
+⚙️ OPERATIONS:
+  - create: returns the entity; emits user.created
+  - update: returns the entity; emits user.updated
+  - suspend: moves active -> suspended; returns the entity; emits user.suspended
+  - reactivate: moves suspended -> active; returns the entity; emits user.reactivated
+  - delete: moves active | suspended -> deleted; returns the entity; emits user.deleted
+
+🔄 STATES:
+  - field: status
+  - initial: active
+  - active: suspend -> suspended, delete -> deleted
+  - suspended: reactivate -> active, delete -> deleted
+  - deleted: (terminal)
+
+🔐 AUTHORITY [load-bearing]:
+  - create: public
+  - get: owner only (field id)
+  - update: owner only (field id)
+  - suspend: role admin
+  - reactivate: role admin
+  - delete: owner only (field id)
+"
 `;
 
 exports[`generator outputs are deterministic and pinned > User > apiTypes is stable across runs and matches its snapshot 1`] = `

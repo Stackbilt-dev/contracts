@@ -12,6 +12,9 @@ importers:
         specifier: ^4.3.6
         version: 4.4.3
     devDependencies:
+      '@stackbilt/adf':
+        specifier: 2.1.0
+        version: 2.1.0
       hono:
         specifier: ^4.12.27
         version: 4.12.27
@@ -309,6 +312,10 @@ packages:
 
   '@sinclair/typebox@0.27.10':
     resolution: {integrity: sha512-MTBk/3jGLNB2tVxv6uLlFh1iu64iYOQ2PbdOSK3NW8JZsmlaOh2q6sdtKowBhfw8QFLmYNzTW4/oK4uATIi6ZA==}
+
+  '@stackbilt/adf@2.1.0':
+    resolution: {integrity: sha512-O+2uYX9N7aJzNTO7dnDZMUa2BQ2PJ0J9B1o2Eb9YL3UAjLGKkSh9rqXjVOPc5vKk6bXkTfw9OGgwGojlGktMBQ==}
+    engines: {node: '>=18.0.0'}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -786,6 +793,8 @@ snapshots:
     optional: true
 
   '@sinclair/typebox@0.27.10': {}
+
+  '@stackbilt/adf@2.1.0': {}
 
   '@types/estree@1.0.9': {}
 

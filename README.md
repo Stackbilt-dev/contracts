@@ -260,6 +260,39 @@ Emits Vitest test fixtures and state machine validation tests.
 - State transition tests (allowed and blocked transitions)
 - Handler-level integration harness for generated Hono routes
 
+### `generateADF(contract)`
+
+Renders the contract as a [Charter](https://github.com/Stackbilt-dev/charter) ADF on-demand context module, so an AI agent loads an entity's fields, routes, operations, states, authority rules and invariants only when a task mentions it.
+
+Returns an `ADFModule`:
+- `filename` — suggested file name under `.ai/` (`cc-task.adf` for `CcTask`)
+- `content` — the module text (ADF 0.1)
+- `triggers` — trigger keywords from the contract name, table and API base path, letters and digits only because Charter strips other characters from a task's words (`cc_tasks` → `cctasks`, `/api/recipes` → `apirecipes`)
+- `manifestEntry` — the `ON_DEMAND` line for `.ai/manifest.adf`
+
+```typescript
+import { writeFileSync } from 'node:fs';
+import { generateADF } from '@stackbilt/contracts';
+
+const mod = generateADF(RecipeContract);
+writeFileSync(`.ai/${mod.filename}`, mod.content);
+// then add to .ai/manifest.adf under 📂 ON_DEMAND:
+//   - recipe.adf (Triggers on: Recipe, recipes, apirecipes)
+console.log(mod.manifestEntry);
+```
+
+**Output includes:**
+- Fields exactly as `generateSQL` defines them (type, `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, defaults including `columnOverrides`), their `CHECK` constraints, and references, marked informational because `generateSQL` emits no `FOREIGN KEY`
+- API routes with full paths (also when `basePath` is empty)
+- Operations with transitions, guarded writes and emitted events
+- The state machine, including terminal states. Generated routes follow each operation's `transition`, not `states.transitions`, so every place the two disagree, including map edges for operations with no from/to transition, is listed as a `mismatch:` line
+- Authority rules, marked load-bearing. `toHonoRouter` and `generateRoutes` apply rules by route name only, so the module calls out a route with no rule (mounted without an auth check) and a rule whose name is not a route (declared only, not enforced by this package).
+- Invariants as load-bearing constraints, each noting that the generated routes do not check it, so the handler must
+
+Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: a `name` that is not an identifier (the other generators use it in TypeScript names), an empty `version` or `description`, a schema with no fields, a malformed authority rule (unknown kind, `owner` without `ownerField`, `role` without roles), a state machine whose field, initial state, transitions or targets don't match the schema, its states and its operations (when the state field is an enum, its values are the states, so a terminal state may be left out of `states.transitions`; otherwise the states are exactly the keys of `states.transitions`), and invariants without `appliesTo` or naming unknown operations.
+
+Triggers cover task text. Charter releases after 2.1.0 can also route by changed file paths (`--files`); a contract file name such as `cc-task.contract.ts` does not produce these triggers, so name the entity in the task or add path triggers to the manifest entry by hand.
+
 ## Introspection
 
 The Zod schema walker extracts metadata for code generation. Works with both Zod v3 and v4.
