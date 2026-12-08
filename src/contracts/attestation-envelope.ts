@@ -14,9 +14,7 @@ import { z } from 'zod';
  *
  * This schema is the sealed-payload shape, not audit-chain's own
  * `AuditRecord` shape — the two are different layers (see
- * `toAuditChainWriteOptions()` below for the bridge). As of 2026-07,
- * no consumer has adopted this yet; each of the four instances above
- * still has its own bespoke sealing logic.
+ * `toAuditChainWriteOptions()` below for the bridge).
  *
  * Goal: let audit-chain become the canonical sealing layer under stackd
  * receipts and dispatch traces (Stackproof product primitive).

@@ -1,12 +1,40 @@
 # Changelog
 
-## 0.14.0 - 2026-07-08
+## 0.15.0 - 2026-12-07
 
 ### New Exports
 
-- **`toAuditChainWriteOptions(envelope, options?)`** (`src/contracts/attestation-envelope.ts`) — bridges `AttestationEnvelope` into `@stackbilt/audit-chain`'s `writeRecord()` options. `AttestationEnvelope` and audit-chain's `AuditRecord` are different layers, not the same shape: the 0.5.0 CHANGELOG entry describing `AttestationEnvelope` as the "canonical shape for... audit-chain entries" was aspirational and, as of this release, still had zero real consumers — none of the four named instances (stackd, audit-chain, reading-envelope, evals) had adopted it, and audit-chain's actual `AuditRecord` (`record_id, namespace, event_type, hash, prev_hash, actor, timestamp, payload, metadata?`) shares no field vocabulary with the envelope (`traceId, tenantId, ticketRef, model, costUsd, result, sealedAt, hmac`). This function makes the envelope the record's `payload` rather than forcing a field-for-field merge, and derives sensible `namespace`/`actor` defaults from `tenantId`/`agentId` for the chain-identity fields the envelope has none for. `AuditChainWriteOptions` and `ToAuditChainOptions` types exported alongside it.
+- **`toAuditChainWriteOptions(envelope, options?)`** (`src/contracts/attestation-envelope.ts`) builds the options for `@stackbilt/audit-chain`'s `writeRecord()` from an `AttestationEnvelope`. The envelope and audit-chain's `AuditRecord` are different layers with different fields, so the function does not merge them: the whole envelope becomes the record's `payload`. `namespace` defaults to `tenant:{tenantId}`, `event_type` to `'attestation.sealed'`, and `actor` to the envelope's `agentId`, or `'system'` when there is none; each can be overridden. The caller still supplies `chainHead` and the bindings. The `AuditChainWriteOptions` and `ToAuditChainOptions` types are exported with it. `AuditChainWriteOptions` copies audit-chain's option shape (checked against `@stackbilt/audit-chain` 0.1.3) instead of importing it, so this package takes no new dependency.
 
-Surfaced while scoping a generalized rubric-contract primitive off of `@stackbilt/evidence-core`'s bespoke `src/audit/adapter.ts`, which independently reimplements this exact bridge (correctly, matching audit-chain's real shape) because no shared version existed to depend on.
+### Fixed
+
+- The `AttestationEnvelope` module comment no longer suggests that the envelope is audit-chain's record shape. It now says the two are separate layers and points to `toAuditChainWriteOptions()` as the bridge.
+
+### Tests
+
+- New `tests/attestation-envelope.test.ts` (8 tests) covers schema validation, `canonicalPayload`, the default and overridden audit-chain fields, the `'system'` actor fallback, that the returned payload is a copy (top level only) that parses back as an envelope, and the returned option keys.
+
+## 0.14.1 - 2026-12-03
+
+### Fixed
+
+- **`generateMigration` — enum `ADD COLUMN` emitted invalid SQL.** The migration path re-wrapped the schema walker's already complete `CHECK (col IN (...))` clause using a greedy regex capture, producing `CHECK (status IN ('a', 'b')))` with one `)` too many. SQLite rejects it with `near ")": syntax error`. Every migration that adds an enum column was affected, including the migration for each of the six shipped contracts. The clause is now appended as is. `generateSQL` (CREATE TABLE) was not affected.
+- **`generateMigration` — non-constant `DEFAULT` failed on any table with rows.** A `columnOverrides` default such as `CURRENT_TIMESTAMP` or `(datetime('now'))` was emitted as `ADD COLUMN ... NOT NULL DEFAULT CURRENT_TIMESTAMP`. SQLite accepts that only on an empty table; with one row it fails with `Cannot add a column with non-constant default`. All six shipped contracts hit this. Such a column is now added nullable with no default, and existing rows are backfilled with `UPDATE ... SET col = <default> WHERE col IS NULL`, under a comment explaining the trade-off. **Behaviour change:** after this migration, new rows get no database default for that column. Set it on insert, or rebuild the table to restore `NOT NULL DEFAULT`. Constant defaults (numbers, strings, `NULL`, `TRUE`/`FALSE`, blob literals, and any of these wrapped in parentheses such as `(0)`) stay inline as `NOT NULL DEFAULT`, as before; SQLite accepts them on a populated table.
+
+### Tests
+
+- New `tests/sql-executes.test.ts` executes generated SQL against an in-memory SQLite database (`node:sqlite`) instead of only matching substrings. Migrations always run against a table that already has a row. It covers `generateSQL` and `generateMigration` for every shipped contract, checks that an added enum `CHECK` still rejects an out-of-range value, checks that existing rows are backfilled, and checks that constant defaults (including parenthesized ones such as `(0)`) stay `NOT NULL DEFAULT` for existing and new rows. The execution tests need Node >= 22.13 or >= 23.4; on older Node they skip with a console warning, while the string-level regression checks in the same file always run. Against the 0.14.0 generator, 10 of its 18 tests fail.
+- `tests/migration.test.ts`: the `columnOverrides` migration test now expects the backfill form, and a new test pins constant defaults inline.
+
+### Known, not fixed here
+
+- Enum values are not SQL-escaped. A value containing `'` produces invalid SQL in both generators. `generateApiTypes` re-parses `checkConstraint` with a regex that splits on `,` and stops at the first `)`. Both predate this release.
+
+## 0.14.0 - 2026-10-18
+
+### Changed
+
+- **`InitializeSessionMetadataSchema.quota`** also accepts `{ scaffolds, note }` (default monthly `scaffolds` units, `-1` = unlimited), the hint shape stackbilt-mcp-gateway#100 (pending) will send in place of today's `{ credits, note }`. `credits` becomes optional and `scaffolds` is added; at least one must be present, and both must be integers ≥ -1. Without this, a client validating `initialize` against this schema would reject the new gateway's result. No current consumer does: tarotscript's `McpClient` keeps its own loose types and doesn't read `quota`. Type note (breaking under `strictNullChecks`, hence the minor bump on 0.x): `quota.credits` is now `number | undefined`.
 
 ## 0.13.0 - 2026-07-04
 

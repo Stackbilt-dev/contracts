@@ -223,13 +223,22 @@ describe('generateSQL columnOverrides', () => {
     expect(sql).toContain('created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP');
   });
 
-  it('applies camelCase columnOverrides in generateMigration ADD COLUMN output too', () => {
+  it('applies camelCase columnOverrides in generateMigration output too (as a backfill)', () => {
     const sql = generateMigration(PantryItemContract, {
       existingColumns: ['id', 'user_id', 'name', 'quantity', 'unit', 'expiry_date', 'notes'],
     });
 
-    expect(sql).toMatch(/ADD COLUMN created_at.*DEFAULT CURRENT_TIMESTAMP/);
-    expect(sql).toMatch(/ADD COLUMN updated_at.*DEFAULT CURRENT_TIMESTAMP/);
+    // CURRENT_TIMESTAMP is a non-constant default, which SQLite rejects in
+    // ADD COLUMN on a populated table, so the override is applied as a
+    // backfill UPDATE instead of an ADD COLUMN DEFAULT.
+    expect(sql).toContain('ALTER TABLE pantry_items ADD COLUMN created_at TEXT;');
+    expect(sql).toContain('UPDATE pantry_items SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;');
+    expect(sql).toContain('UPDATE pantry_items SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;');
+  });
+
+  it('keeps a constant default inline in ADD COLUMN', () => {
+    const sql = generateMigration(PantryItemContract, { existingColumns: ['id'] });
+    expect(sql).toContain('ALTER TABLE pantry_items ADD COLUMN quantity REAL NOT NULL DEFAULT 1;');
   });
 });
 
