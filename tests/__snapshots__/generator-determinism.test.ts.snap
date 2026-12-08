@@ -3208,7 +3208,7 @@ exports[`generator outputs are deterministic and pinned > Recipe > adf is stable
   - draft: publish -> published, archive -> archived, delete -> (deleted)
   - published: archive -> archived
   - archived: (terminal)
-  - mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route does not check the state before deleting
+  - mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so no generated route enforces this edge
 
 🔐 AUTHORITY [load-bearing]:
   - create: any authenticated caller

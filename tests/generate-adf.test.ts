@@ -175,10 +175,36 @@ describe('generateADF — details', () => {
     });
     const ops = items(parseAdf(generateADF(contract).content), 'OPERATIONS');
     expect(ops.find((l) => l.startsWith('create: '))).toBe(
-      'create: declares creation in state draft; its route goes to the transition handler, which needs an existing :id, so it cannot create; create through a handler you write; returns the entity',
+      'create: declares creation in state draft; its route goes to the transition handler, whose state check can never pass with an empty from, so it rejects every request; create through a handler you write; returns the entity',
     );
     const unrouted = items(parseAdf(generateADF(CcTaskContract).content), 'OPERATIONS');
     expect(unrouted.find((l) => l.startsWith('create: '))).not.toMatch(/cannot create/);
+  });
+
+  it('never resolves route, operation or state names to Object.prototype members', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      schema: z.object({ id: z.string(), status: z.enum(['draft', 'live', 'constructor']) }),
+      operations: {
+        ...base.operations,
+        name: { input: z.object({}), output: 'self' as const, transition: { from: 'constructor', to: 'live' } },
+      },
+      states: {
+        field: 'status',
+        initial: 'draft',
+        // No `constructor` key: the lookup must not fall through to Object.prototype.constructor.
+        transitions: { draft: { launch: 'live' }, live: {} },
+      },
+      surfaces: { ...base.surfaces, api: { basePath: '/api/widgets', routes: { toString: { method: 'GET', path: '/' } } } },
+    });
+    const doc = parseAdf(generateADF(contract).content);
+    expect(items(doc, 'STATES').filter((l) => l.startsWith('mismatch: '))).toEqual([
+      'mismatch: operation name allows constructor -> live, the state map lists no name from constructor; generated routes follow the operation',
+    ]);
+    expect(items(doc, 'AUTHORITY')).toContain(
+      'toString: no rule declared, so toHonoRouter mounts this route without an auth check',
+    );
   });
 
   it('describes references as informational, not as foreign keys', () => {
@@ -254,7 +280,7 @@ describe('generateADF — details', () => {
   it('flags map edges whose operation has no from/to transition (routes do not enforce them)', () => {
     const recipe = items(parseAdf(generateADF(RecipeContract).content), 'STATES');
     expect(recipe.filter((l) => l.startsWith('mismatch: '))).toEqual([
-      'mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route does not check the state before deleting',
+      'mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so no generated route enforces this edge',
     ]);
     const base = minimal();
     const contract = defineContract({
@@ -266,7 +292,7 @@ describe('generateADF — details', () => {
       states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live', tweak: 'live' }, live: {} } },
     });
     expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain(
-      'mismatch: state map lists draft: tweak -> live, but operation tweak declares no from/to transition, so its route neither checks nor changes the state',
+      'mismatch: state map lists draft: tweak -> live, but operation tweak declares no from/to transition, so no generated route enforces this edge',
     );
   });
 
@@ -500,6 +526,11 @@ describe('generateADF — rejects missing or invalid metadata', () => {
       'state field named like an Object.prototype key',
       { states: { field: 'constructor', initial: 'draft', transitions: { draft: {} } } },
       /states.field "constructor" is not a schema field/,
+    ],
+    [
+      'state map entry that is not an object',
+      { states: { field: 'status', initial: 'draft', transitions: { draft: null, live: {} } } },
+      /states.transitions.draft must be an object of operation -> state/,
     ],
     [
       'invariant without appliesTo',

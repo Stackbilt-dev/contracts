@@ -128,7 +128,7 @@ export function generateADF(contract: ContractDefinition): ADFModule {
   // is not a route is not applied by this package. An agent must see both.
   const authorityNames = unique([...routeNames, ...opNames, ...Object.keys(contract.authority)]);
   const authorityLines = authorityNames.map((name) => {
-    const rule = contract.authority[name];
+    const rule = own(contract.authority, name);
     const isRoute = routeNames.includes(name);
     if (!rule) {
       return isRoute
@@ -247,7 +247,11 @@ function validate(contract: ContractDefinition): ColumnDef[] {
         problems.push(`states.initial "${String(initial)}" is not a state`);
       }
       for (const [state, ops] of Object.entries(transitions)) {
-        for (const [op, to] of Object.entries(ops ?? {})) {
+        if (!ops || typeof ops !== 'object') {
+          problems.push(`states.transitions.${state} must be an object of operation -> state`);
+          continue;
+        }
+        for (const [op, to] of Object.entries(ops)) {
           if (!opNames.has(op)) problems.push(`states.transitions.${state} names unknown operation "${op}"`);
           if (to !== null && !states.has(to)) {
             problems.push(`states.transitions.${state}.${op} targets unknown state "${String(to)}"`);
@@ -308,7 +312,7 @@ function stateMismatches(contract: ContractDefinition): string[] {
       continue;
     }
     for (const f of from) {
-      const mapped = states.transitions[f]?.[name];
+      const mapped = own(own(states.transitions, f) ?? {}, name);
       if (mapped === undefined) {
         out.push(`mismatch: operation ${name} allows ${f} -> ${t.to}, the state map lists no ${name} from ${f}; ${note}`);
       } else if (mapped !== t.to) {
@@ -318,11 +322,10 @@ function stateMismatches(contract: ContractDefinition): string[] {
   }
   for (const [state, ops] of Object.entries(states.transitions)) {
     for (const [opName, to] of Object.entries(ops ?? {})) {
-      const t = contract.operations[opName]?.transition;
+      const t = own(contract.operations, opName)?.transition;
       if (!t || t.to === undefined) {
-        const effect = to === null ? 'does not check the state before deleting' : 'neither checks nor changes the state';
         out.push(
-          `mismatch: state map lists ${state}: ${opName} -> ${to ?? '(deleted)'}, but operation ${opName} declares no from/to transition, so its route ${effect}`,
+          `mismatch: state map lists ${state}: ${opName} -> ${to ?? '(deleted)'}, but operation ${opName} declares no from/to transition, so no generated route enforces this edge`,
         );
         continue;
       }
@@ -333,6 +336,11 @@ function stateMismatches(contract: ContractDefinition): string[] {
     }
   }
   return out;
+}
+
+/** Own-property lookup, so names like `toString` never resolve to Object.prototype. */
+function own<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
 }
 
 function authRuleProblems(name: string, rule: unknown): string[] {
@@ -416,7 +424,9 @@ function renderOperation(name: string, op: ContractOperation, routed: boolean): 
       if (from.length === 0) {
         parts.push(`declares creation in state ${t.to}`);
         if (routed) {
-          parts.push('its route goes to the transition handler, which needs an existing :id, so it cannot create; create through a handler you write');
+          parts.push(
+            'its route goes to the transition handler, whose state check can never pass with an empty from, so it rejects every request; create through a handler you write',
+          );
         }
       } else {
         parts.push(`moves ${from.join(' | ')} -> ${t.to}`);

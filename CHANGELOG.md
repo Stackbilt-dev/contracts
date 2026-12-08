@@ -19,7 +19,7 @@
 
 ### Tests
 
-- New `tests/generate-adf.test.ts` (94 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 27 kinds of invalid metadata.
+- New `tests/generate-adf.test.ts` (96 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 28 kinds of invalid metadata.
 - `tests/generator-determinism.test.ts` now snapshots `generateADF` output for the 6 shipped contracts (6 new snapshots, none of the existing ones changed).
 
 ### Build
