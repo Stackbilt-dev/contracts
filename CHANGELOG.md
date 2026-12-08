@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0 - 2026-12-07
+
+### Deprecated
+
+- **`McpTransportRequirementsSchema`, `InternalServiceBindingAuthSchema`, `buildInternalAuthHeaders()`**, and the `McpTransportRequirements` and `InternalServiceBindingAuth` types (`src/contracts/mcp-tool-invocation.ts`). They describe one server deployment's HTTP path and caller headers, not the generic MCP wire contract. They still work unchanged and will be removed in 1.0. Configure endpoints and caller credentials in your own client, and enforce authentication and authority in server-side middleware.
+
+### Changed
+
+- **`mcp-tool-invocation.ts` documentation** now describes the generic MCP wire contract only. Comments about a private service's internals were removed, and the 0.13.0 and 0.14.0 entries below were trimmed for the same reason. No schema, type or runtime behaviour changed.
+
+### Tests
+
+- New `tests/mcp-tool-invocation-deprecated.test.ts` pins the deprecated exports' current behaviour, so they keep working until 1.0. `tests/mcp-initialize-quota.test.ts` no longer names an internal service.
+
 ## 0.14.1 - 2026-12-03
 
 ### Fixed
@@ -20,15 +34,13 @@
 
 ### Changed
 
-- **`InitializeSessionMetadataSchema.quota`** also accepts `{ scaffolds, note }` (default monthly `scaffolds` units, `-1` = unlimited), the hint shape stackbilt-mcp-gateway#100 (pending) will send in place of today's `{ credits, note }`. `credits` becomes optional and `scaffolds` is added; at least one must be present, and both must be integers ≥ -1. Without this, a client validating `initialize` against this schema would reject the new gateway's result. No current consumer does: tarotscript's `McpClient` keeps its own loose types and doesn't read `quota`. Type note (breaking under `strictNullChecks`, hence the minor bump on 0.x): `quota.credits` is now `number | undefined`.
+- **`InitializeSessionMetadataSchema.quota`** also accepts `{ scaffolds, note }` (default monthly `scaffolds` units, `-1` = unlimited) alongside `{ credits, note }`. `credits` becomes optional and `scaffolds` is added; at least one must be present, and both must be integers ≥ -1. Type note (breaking under `strictNullChecks`, hence the minor bump on 0.x): `quota.credits` is now `number | undefined`. *(Entry trimmed in 0.15.0 to remove internal project references.)*
 
 ## 0.13.0 - 2026-07-04
 
 ### New Exports
 
-- **MCP tool-invocation wire contract** (`src/contracts/mcp-tool-invocation.ts`) — zod schemas for the MCP JSON-RPC envelope actually implemented by `stackbilt-mcp-gateway` (`initialize`, `tools/list`, `tools/call`, JSON-RPC error shape), plus `McpTransportRequirementsSchema` documenting HTTP-layer rules the JSON-RPC body can't express (`POST /api/mcp` — not `/`, which routes through the OAuth wrapper and rejects non-OAuth bearer tokens before JSON-RPC handling even runs) and `InternalServiceBindingAuthSchema` / `buildInternalAuthHeaders()` for the `INTERNAL_API_KEY` + `X-Internal-User` bypass path (live in prod since commit 660596e) that Worker-to-Worker service-binding callers must use, since OAuth and per-user API keys are both unavailable to a Service Binding fetch. Derived from the gateway's actual runtime behavior (`src/gateway.ts`), not from spec — the gateway does not yet import these types; tarotscript#438's `McpClient` is the first conformer.
-
-Closes tarotscript#438 (Stackbilt-dev/tarotscript) — `McpClient` spoke a REST facade (`GET /tools`, `POST /invoke`) that never existed on the gateway; every tool-bound agent loop died turn 1 with `mcp_invoke_failed:404`.
+- **MCP tool-invocation wire contract** (`src/contracts/mcp-tool-invocation.ts`) — zod schemas for the MCP JSON-RPC envelope (`initialize`, `tools/list`, `tools/call`, JSON-RPC error shape), plus `McpTransportRequirementsSchema`, `InternalServiceBindingAuthSchema` and `buildInternalAuthHeaders()` for one server deployment's transport and caller auth. Those three are deprecated in 0.15.0. *(Entry trimmed in 0.15.0 to remove a private service's internal details.)*
 
 ## 0.12.0 - 2026-07-04
 

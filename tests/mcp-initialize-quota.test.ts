@@ -5,7 +5,7 @@ const result = (quota: unknown) => ({
   protocolVersion: '2025-03-26',
   capabilities: { tools: { listChanged: false } },
   serverInfo: {
-    name: 'stackbilt-mcp-gateway',
+    name: 'example-mcp-server',
     version: '0.2.2',
     metadata: { session: { tier: 'free', scopes: ['generate', 'read'], ttlSeconds: 3600, quota } },
   },
@@ -14,7 +14,7 @@ const session = (quota: unknown) => ({ tier: 'free', scopes: [], ttlSeconds: 60,
 const parses = (quota: unknown) => InitializeSessionMetadataSchema.safeParse(session(quota)).success;
 
 describe('InitializeSessionMetadataSchema quota', () => {
-  it('parses the { scaffolds, note } shape from stackbilt-mcp-gateway#100 and keeps its values', () => {
+  it('parses the { scaffolds, note } shape and keeps its values', () => {
     const parsed = InitializeResultSchema.parse(result({ scaffolds: 3, note: '3 scaffolds units/mo by default.' }));
     expect(parsed.serverInfo.metadata?.session?.quota).toEqual({ scaffolds: 3, note: '3 scaffolds units/mo by default.' });
   });
