@@ -10,3 +10,5 @@ dist/
 # Charter local state
 .charter/telemetry/
 .charter/.cache/
+.ai/context.adf
+.ai/context.snapshot.json

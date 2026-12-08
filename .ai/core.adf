@@ -1,20 +1,23 @@
 ADF: 0.1
 
 📋 CONTEXT:
-  - project: @stackbilt/contracts, a public OSS TypeScript library published to npm
+  - project: @stackbilt/contracts, a public infrastructure package governed by the Stackbilt OSS Infrastructure Package Update Policy, published to npm
   - purpose: define a domain entity once with Zod via defineContract(), then generate D1/SQLite DDL and migrations, Hono routes, a typed SDK, OpenAPI and test fixtures from it
   - layout: src/core (defineContract), src/generators (SQL, routes, SDK, OpenAPI, tests), src/hono (toHonoRouter), src/introspect (Zod walker), src/contracts (shipped contracts and primitives), tests/ (Vitest)
-  - checks: pnpm tsc --noEmit and pnpm vitest run must pass before a PR merges
+  - CI: the `check` job in .github/workflows/ci.yml runs typecheck, tests, generator snapshots and the ADF drift check; do not merge a PR whose `check` job fails
+  - regenerate CLAUDE.md and AGENTS.md after editing .ai/: pnpm --package=@stackbilt/cli@2.1.0 dlx charter adf compile --target claude --write, then the same with --target agents (not --target all, and never plain `npx charter`, an unrelated package)
+  - accept an intentional generator-output change: pnpm vitest run -u, then commit the snapshot diff
 
 ⚠️ CONSTRAINTS [load-bearing]:
   - Additive only: never remove or rename public API without a major version bump
   - No product logic: framework patterns and generic utilities only; if a competitor could reconstruct Stackbilt product architecture from this code, it does not belong here
-  - Strict semver: patch for fixes, minor for new features and deprecations, major for breaking changes; every release updates package.json version and CHANGELOG.md
+  - Strict semver: patch for fixes, minor for new features, major for breaking changes
   - Tests travel with code: every public export must have test coverage
-  - Validate at boundaries: all external API responses are validated before returning to consumers
-  - Never name private services, internal endpoints, credentials or internal issue numbers in src/, tests/ or CHANGELOG.md; this repo and its npm package are public
+  - Validate at boundaries: all external API responses validated before returning to consumers
+  - Do not add names of private services, internal endpoints, credentials or internal issue numbers to src/, tests/ or CHANGELOG.md; this repo and its npm package are public
   - Use Conventional Commits (feat, fix, docs, chore, test, refactor)
 
 📖 ADVISORY:
+  - Deprecating public API counts as a minor release; mark it @deprecated with a removal version and keep its behaviour unchanged
+  - Every release updates package.json version and CHANGELOG.md in the same PR
   - Generators are pure functions returning strings; keep file I/O and side effects out of src/
-  - Prefer deprecating with @deprecated and a removal version over changing behaviour in place
