@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0 - 2026-12-07
+
+### New Exports
+
+- **`toAuditChainWriteOptions(envelope, options?)`** (`src/contracts/attestation-envelope.ts`) builds the options for `@stackbilt/audit-chain`'s `writeRecord()` from an `AttestationEnvelope`. The envelope and audit-chain's `AuditRecord` are different layers with different fields, so the function does not merge them: the whole envelope becomes the record's `payload`. `namespace` defaults to `tenant:{tenantId}`, `event_type` to `'attestation.sealed'`, and `actor` to the envelope's `agentId`, or `'system'` when there is none; each can be overridden. The caller still supplies `chainHead` and the bindings. The `AuditChainWriteOptions` and `ToAuditChainOptions` types are exported with it. `AuditChainWriteOptions` copies audit-chain's option shape (checked against `@stackbilt/audit-chain` 0.1.3) instead of importing it, so this package takes no new dependency.
+
+### Fixed
+
+- The `AttestationEnvelope` module comment no longer suggests that the envelope is audit-chain's record shape. It now says the two are separate layers and points to `toAuditChainWriteOptions()` as the bridge.
+
+### Tests
+
+- New `tests/attestation-envelope.test.ts` (8 tests) covers schema validation, `canonicalPayload`, the default and overridden audit-chain fields, the `'system'` actor fallback, that the returned payload is a copy (top level only) that parses back as an envelope, and the returned option keys.
+
 ## 0.14.1 - 2026-12-03
 
 ### Fixed
