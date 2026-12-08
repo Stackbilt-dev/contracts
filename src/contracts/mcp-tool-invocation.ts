@@ -1,23 +1,14 @@
 import { z } from 'zod';
 
 /**
- * McpToolInvocation — MCP JSON-RPC wire contract for service-binding callers.
+ * McpToolInvocation — typed MCP JSON-RPC wire contract for tool-invocation clients.
  *
- * Reference implementation: stackbilt-mcp-gateway `src/gateway.ts` (`handleMcpRequest`
- * et al.) — the gateway is the canonical server; this contract documents its actual
- * wire behavior in typed form so callers (tarotscript's `McpClient`, and any future
- * agent-loop tool executor) can conform without re-deriving the protocol by reading
- * gateway source. The gateway does not import these types in this revision — see
- * tarotscript#438 for the consumer that does.
+ * Zod schemas for the JSON-RPC 2.0 envelope and the three MCP methods a tool
+ * client needs: `initialize`, `tools/list` and `tools/call`. A client can validate
+ * what it sends and what it receives without re-deriving the protocol.
  *
- * Scope: only the subset of MCP Streamable HTTP actually exercised by internal,
- * service-binding-authenticated callers (`initialize`, `tools/list`, `tools/call`).
- * SSE (`GET`) and session termination (`DELETE`) are out of scope — no current
- * caller uses them.
- *
- * Closes tarotscript#438 (McpClient spoke an invented REST facade — `GET /tools`,
- * `POST /invoke` — that never existed on the gateway; every tool-bound agent loop
- * failed turn 1 with `mcp_invoke_failed:404`).
+ * Scope: request/response bodies over MCP Streamable HTTP `POST`. SSE (`GET`) and
+ * session termination (`DELETE`) are out of scope.
  */
 
 // ---------------------------------------------------------------------------
@@ -26,15 +17,14 @@ import { z } from 'zod';
 
 export const JSON_RPC_VERSION = '2.0' as const;
 
-/** Matches `MCP_PROTOCOL_VERSION` in stackbilt-mcp-gateway/src/gateway.ts. The
- * gateway accepts any value here (forward-compatible, no hard rejection) but
- * callers should send this exact string. */
+/** MCP protocol revision this contract targets. Clients should send it in
+ * `initialize`; servers may accept other revisions. */
 export const MCP_PROTOCOL_VERSION = '2025-03-26' as const;
 
 export const JsonRpcIdSchema = z.union([z.string(), z.number(), z.null()]);
 export type JsonRpcId = z.infer<typeof JsonRpcIdSchema>;
 
-/** Standard JSON-RPC 2.0 error codes the gateway actually emits. */
+/** Standard JSON-RPC 2.0 error codes. */
 export const JSON_RPC_PARSE_ERROR = -32700;
 export const JSON_RPC_INVALID_REQUEST = -32600;
 export const JSON_RPC_METHOD_NOT_FOUND = -32601;
@@ -81,16 +71,14 @@ export const InitializeRequestSchema = z.object({
 });
 export type InitializeRequest = z.infer<typeof InitializeRequestSchema>;
 
-/** Gateway session/quota metadata embedded in `serverInfo.metadata` — informational,
- * not required for a caller to function, but useful for capability discovery. */
+/** Optional session metadata a server may embed in `serverInfo.metadata`.
+ * Informational: a client does not need it to function. */
 export const InitializeSessionMetadataSchema = z.object({
   tier: z.string(),
   scopes: z.array(z.string()),
   ttlSeconds: z.number().int().positive(),
-  /** Informational quota hint. The gateway currently sends `{ credits, note }`;
-   * stackbilt-mcp-gateway#100 (pending) changes it to `{ scaffolds, note }`
-   * (default monthly `scaffolds` units, -1 = unlimited). Either count parses;
-   * at least one must be present. */
+  /** Informational quota hint, as `{ credits, note }` or `{ scaffolds, note }`
+   * (-1 = unlimited). Either count parses; at least one must be present. */
   quota: z
     .object({
       scaffolds: z.number().int().min(-1).optional(),
@@ -125,9 +113,9 @@ export const InitializeResultSchema = z.object({
 });
 export type InitializeResult = z.infer<typeof InitializeResultSchema>;
 
-/** The gateway returns the session id as a response HEADER (`MCP-Session-Id`),
- * not in the JSON body — callers must read it off the HTTP response and send it
- * back on every subsequent request via the same header. */
+/** Under MCP Streamable HTTP the server returns the session id as a response
+ * HEADER (`MCP-Session-Id`), not in the JSON body. Clients read it off the
+ * `initialize` response and send it back on every later request. */
 export const MCP_SESSION_HEADER = 'MCP-Session-Id' as const;
 
 // ---------------------------------------------------------------------------
@@ -186,12 +174,10 @@ export const ToolContentBlockSchema = z.object({
   text: z.string(),
 });
 
-/** Matches `BackendToolResult` in stackbilt-mcp-gateway/src/types.ts. A scope
- * shortfall on a `STRUCTURED_SCOPE_ESCALATION_TOOLS` entry (e.g. billing tools)
- * also arrives shaped this way — `isError: true` with a structured JSON string in
- * `content[0].text` — rather than as a JSON-RPC protocol error. Callers that need
- * to distinguish "tool ran and failed" from "tool call was rejected" must inspect
- * `isError`, not rely on JSON-RPC `error` alone. */
+/** A tool-level failure, including a per-tool permission refusal, may arrive as
+ * a normal result with `isError: true` and details in `content[0].text`, not as
+ * a JSON-RPC `error`. Clients that must tell "the tool ran and failed" from "the
+ * call was refused" should inspect `isError`, not rely on JSON-RPC `error` alone. */
 export const ToolsCallResultSchema = z.object({
   content: z.array(ToolContentBlockSchema),
   isError: z.boolean().optional(),
@@ -199,25 +185,19 @@ export const ToolsCallResultSchema = z.object({
 export type ToolsCallResult = z.infer<typeof ToolsCallResultSchema>;
 
 // ---------------------------------------------------------------------------
-// Transport / auth
+// Deprecated: provider-specific transport and auth
 // ---------------------------------------------------------------------------
+//
+// The exports below describe one server deployment's HTTP path and headers,
+// not the generic MCP wire contract. They are kept so existing imports keep
+// compiling (additive-only policy) and will be removed in 1.0.
 
 /**
- * HTTP-layer requirements the gateway enforces, not expressible as a JSON-RPC
- * body schema:
+ * HTTP request shape for one specific server deployment (fixed path and headers).
  *
- * - Every request is `POST` to `/api/mcp` (NOT `/`). The root path routes through
- *   `@cloudflare/workers-oauth-provider`, which validates OAuth-issued access
- *   tokens and rejects anything else before the request reaches JSON-RPC handling.
- *   `/api/mcp` bypasses that wrapper so `resolveAuth()` can fall through to
- *   Bearer-token validation (API keys, JWTs, and the internal bypass below).
- * - `initialize` requires no `MCP-Session-Id` header (there is no session yet).
- *   Every other method requires it; the gateway responds with a JSON-RPC
- *   `-32600 Invalid Request` if it's missing.
- * - `Content-Type: application/json` on the request; `Accept` should include
- *   `application/json` (an absent `Accept` header is tolerated, but don't rely
- *   on that — the gateway accepts any Accept value containing "application/json"
- *   or a wildcard media range, or an empty header).
+ * @deprecated Provider-specific, not part of the generic MCP wire contract.
+ * Configure the endpoint and headers in your own client, and enforce
+ * authentication and authority in server-side middleware. Removed in 1.0.
  */
 export const McpTransportRequirementsSchema = z.object({
   method: z.literal('POST'),
@@ -230,32 +210,37 @@ export const McpTransportRequirementsSchema = z.object({
     'X-Internal-User': z.string().optional(),
   }),
 });
+/**
+ * @deprecated Provider-specific; see {@link McpTransportRequirementsSchema}.
+ * Removed in 1.0.
+ */
 export type McpTransportRequirements = z.infer<typeof McpTransportRequirementsSchema>;
 
 /**
- * Service-binding caller auth — the internal bypass path (`resolveAuth()` in
- * gateway.ts), live in staging + production since commit 660596e. This is the
- * ONLY auth path available to a Worker calling the gateway over a Service
- * Binding fetch: OAuth requires a browser redirect flow a Worker can't do, and
- * ordinary API keys (`ea_*`) are per-user, not per-service.
+ * Caller credentials for one specific server deployment's internal callers.
  *
- * `Authorization: Bearer <INTERNAL_API_KEY>` — shared secret, provisioned via
- * `wrangler secret put INTERNAL_API_KEY` on the gateway and distributed to
- * callers out of band (never committed). Resolves to tier `'internal'`: all
- * scopes granted, quota/rate-limit bypassed.
- *
- * `X-Internal-User: <caller-id>` — scopes the internal identity
- * (`internal:<caller-id>`) per calling agent/service so testers and agent
- * sessions don't bleed into each other's memory/audit namespaces. Optional;
- * defaults to `'default'` server-side if omitted, but callers SHOULD set it to
- * a stable identifier (e.g. the calling DO's agent name) for audit hygiene.
+ * @deprecated Provider-specific, not part of the generic MCP wire contract.
+ * Keep caller credentials in your own service, and enforce authentication and
+ * authority in server-side middleware. Removed in 1.0.
  */
 export const InternalServiceBindingAuthSchema = z.object({
   authorizationHeader: z.string().startsWith('Bearer '),
   internalUserHeader: z.string().min(1).optional(),
 });
+
+/**
+ * @deprecated Provider-specific; see {@link InternalServiceBindingAuthSchema}.
+ * Removed in 1.0.
+ */
 export type InternalServiceBindingAuth = z.infer<typeof InternalServiceBindingAuthSchema>;
 
+/**
+ * Builds request headers from {@link InternalServiceBindingAuth}.
+ *
+ * @deprecated Provider-specific, not part of the generic MCP wire contract.
+ * Build caller headers in your own service, and enforce authentication and
+ * authority in server-side middleware. Removed in 1.0.
+ */
 export function buildInternalAuthHeaders(auth: InternalServiceBindingAuth): Record<string, string> {
   const headers: Record<string, string> = { Authorization: auth.authorizationHeader };
   if (auth.internalUserHeader) headers['X-Internal-User'] = auth.internalUserHeader;
