@@ -1,0 +1,14 @@
+ADF: 0.1
+🎯 ROLE: Repo context router for @stackbilt/contracts
+
+📦 DEFAULT_LOAD:
+  - core.adf
+  - state.adf
+
+📐 RULES:
+  - Prefer smallest relevant module set.
+  - Never assume unseen modules were loaded.
+
+🏷 VENDORS:
+  - CLAUDE.md: compiled
+  - AGENTS.md: compiled

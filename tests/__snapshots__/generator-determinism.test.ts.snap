@@ -1,0 +1,4834 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generator outputs are deterministic and pinned > CcTask > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for CcTask — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface CcTask {
+  id: string;
+  title: string;
+  prompt: string;
+  repo?: string;
+  category?: 'docs' | 'tests' | 'research' | 'bugfix' | 'feature' | 'refactor' | 'deploy';
+  status?: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  authority?: 'operator' | 'auto_safe' | 'proposed';
+  executor?: 'claude_code' | 'workers_ai' | 'do_sandbox' | 'tarotscript';
+  priority?: number;
+  maxTurns?: number;
+  completionSignal?: string;
+  sessionId?: string;
+  result?: string;
+  error?: string;
+  failureKind?: string;
+  exitCode?: number;
+  prUrl?: string;
+  businessUnit?: string;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  createdBy?: string;
+  dependsOn?: string;
+  blockedBy?: string;
+  allowedTools?: string;
+  githubIssueRepo?: string;
+  githubIssueNumber?: number;
+  preflightJson?: string;
+  retryable?: number;
+  autopsyJson?: string;
+  adversarialJson?: string;
+  jobId?: string;
+  branch?: string;
+  utilityJson?: string;
+}
+
+export interface CcTaskCreateInput {
+  title: string;
+  prompt: string;
+  repo?: string;
+  category?: 'docs' | 'tests' | 'research' | 'bugfix' | 'feature' | 'refactor' | 'deploy';
+  status?: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  authority?: 'operator' | 'auto_safe' | 'proposed';
+  executor?: 'claude_code' | 'workers_ai' | 'do_sandbox' | 'tarotscript';
+  priority?: number;
+  max_turns?: number | null;
+  completion_signal?: string | null;
+  business_unit?: string;
+  created_by?: string;
+  depends_on?: string | null;
+  blocked_by?: string | null;
+  allowed_tools?: string | null;
+  github_issue_repo?: string | null;
+  github_issue_number?: number | null;
+  job_id?: string | null;
+}
+
+export type CcTaskCreateOutput = CcTask;
+
+export interface CcTaskClaimInput {
+  id: string;
+  session_id: string;
+  preflight_json?: string | null;
+}
+
+export type CcTaskClaimOutput = CcTask;
+
+export interface CcTaskCompleteInput {
+  id: string;
+  result?: string;
+  exit_code?: number;
+  pr_url?: string;
+}
+
+export type CcTaskCompleteOutput = CcTask;
+
+export interface CcTaskFailInput {
+  id: string;
+  error: string;
+  exit_code?: number;
+  failure_kind?: string;
+  retryable?: boolean;
+  autopsy_json?: string;
+  preflight_json?: string;
+}
+
+export type CcTaskFailOutput = CcTask;
+
+export interface CcTaskCancelInput {
+  id: string;
+}
+
+export type CcTaskCancelOutput = CcTask;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for cc_tasks
+-- Generated from CcTask contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE cc_tasks ADD COLUMN title TEXT;
+ALTER TABLE cc_tasks ADD COLUMN prompt TEXT;
+ALTER TABLE cc_tasks ADD COLUMN repo TEXT NOT NULL DEFAULT 'aegis';
+ALTER TABLE cc_tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'feature' CHECK (category IN ('docs', 'tests', 'research', 'bugfix', 'feature', 'refactor', 'deploy'));
+ALTER TABLE cc_tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'failed', 'cancelled'));
+ALTER TABLE cc_tasks ADD COLUMN authority TEXT NOT NULL DEFAULT 'operator' CHECK (authority IN ('operator', 'auto_safe', 'proposed'));
+ALTER TABLE cc_tasks ADD COLUMN executor TEXT NOT NULL DEFAULT 'claude_code' CHECK (executor IN ('claude_code', 'workers_ai', 'do_sandbox', 'tarotscript'));
+ALTER TABLE cc_tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE cc_tasks ADD COLUMN max_turns INTEGER;
+ALTER TABLE cc_tasks ADD COLUMN completion_signal TEXT;
+ALTER TABLE cc_tasks ADD COLUMN session_id TEXT;
+ALTER TABLE cc_tasks ADD COLUMN result TEXT;
+ALTER TABLE cc_tasks ADD COLUMN error TEXT;
+ALTER TABLE cc_tasks ADD COLUMN failure_kind TEXT;
+ALTER TABLE cc_tasks ADD COLUMN exit_code INTEGER;
+ALTER TABLE cc_tasks ADD COLUMN pr_url TEXT;
+ALTER TABLE cc_tasks ADD COLUMN business_unit TEXT NOT NULL DEFAULT 'stackbilt';
+-- created_at: SQLite cannot ADD COLUMN with non-constant DEFAULT (datetime('now')) on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set created_at on insert, or rebuild the table to restore NOT NULL DEFAULT (datetime('now')).
+ALTER TABLE cc_tasks ADD COLUMN created_at TEXT;
+UPDATE cc_tasks SET created_at = (datetime('now')) WHERE created_at IS NULL;
+ALTER TABLE cc_tasks ADD COLUMN started_at TEXT;
+ALTER TABLE cc_tasks ADD COLUMN completed_at TEXT;
+ALTER TABLE cc_tasks ADD COLUMN created_by TEXT NOT NULL DEFAULT 'operator';
+ALTER TABLE cc_tasks ADD COLUMN depends_on TEXT;
+ALTER TABLE cc_tasks ADD COLUMN blocked_by TEXT;
+ALTER TABLE cc_tasks ADD COLUMN allowed_tools TEXT;
+ALTER TABLE cc_tasks ADD COLUMN github_issue_repo TEXT;
+ALTER TABLE cc_tasks ADD COLUMN github_issue_number INTEGER;
+ALTER TABLE cc_tasks ADD COLUMN preflight_json TEXT;
+ALTER TABLE cc_tasks ADD COLUMN retryable INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cc_tasks ADD COLUMN autopsy_json TEXT;
+ALTER TABLE cc_tasks ADD COLUMN adversarial_json TEXT;
+ALTER TABLE cc_tasks ADD COLUMN job_id TEXT;
+ALTER TABLE cc_tasks ADD COLUMN branch TEXT;
+ALTER TABLE cc_tasks ADD COLUMN utility_json TEXT;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CcTask",
+    "version": "1.0.0",
+    "description": "AEGIS Claude Code task queue — autonomous task dispatch and tracking"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {}
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > routes is stable across runs and matches its snapshot 1`] = `
+"// CcTask: no API surface defined
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > sdk is stable across runs and matches its snapshot 1`] = `
+"// CcTask: no API surface defined
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from CcTask contract v1.0.0
+-- AEGIS Claude Code task queue — autonomous task dispatch and tracking
+
+CREATE TABLE IF NOT EXISTS cc_tasks (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  repo TEXT NOT NULL DEFAULT 'aegis',
+  category TEXT NOT NULL DEFAULT 'feature',
+  status TEXT NOT NULL DEFAULT 'pending',
+  authority TEXT NOT NULL DEFAULT 'operator',
+  executor TEXT NOT NULL DEFAULT 'claude_code',
+  priority INTEGER NOT NULL DEFAULT 5,
+  max_turns INTEGER,
+  completion_signal TEXT,
+  session_id TEXT,
+  result TEXT,
+  error TEXT,
+  failure_kind TEXT,
+  exit_code INTEGER,
+  pr_url TEXT,
+  business_unit TEXT NOT NULL DEFAULT 'stackbilt',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  started_at TEXT,
+  completed_at TEXT,
+  created_by TEXT NOT NULL DEFAULT 'operator',
+  depends_on TEXT,
+  blocked_by TEXT,
+  allowed_tools TEXT,
+  github_issue_repo TEXT,
+  github_issue_number INTEGER,
+  preflight_json TEXT,
+  retryable INTEGER NOT NULL DEFAULT 0,
+  autopsy_json TEXT,
+  adversarial_json TEXT,
+  job_id TEXT,
+  branch TEXT,
+  utility_json TEXT,
+  CHECK (category IN ('docs', 'tests', 'research', 'bugfix', 'feature', 'refactor', 'deploy')),
+  CHECK (status IN ('pending', 'running', 'completed', 'failed', 'cancelled')),
+  CHECK (authority IN ('operator', 'auto_safe', 'proposed')),
+  CHECK (executor IN ('claude_code', 'workers_ai', 'do_sandbox', 'tarotscript'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_status ON cc_tasks(status, priority);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_executor ON cc_tasks(executor, status, priority);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_created ON cc_tasks(created_at);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_authority ON cc_tasks(authority);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_depends ON cc_tasks(depends_on);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_gh_issue ON cc_tasks(github_issue_repo, github_issue_number);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_failure_kind ON cc_tasks(failure_kind, completed_at);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_job_id ON cc_tasks(job_id);
+CREATE INDEX IF NOT EXISTS idx_cc_tasks_bu ON cc_tasks(business_unit, status);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CcTask > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for CcTask contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { CcTaskContract } from './cc_task.contract';
+
+describe('CcTask schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    title: 'test-title',
+    prompt: 'test-prompt',
+    repo: "aegis",
+    category: 'docs',
+    status: 'pending',
+    authority: 'operator',
+    executor: 'claude_code',
+    priority: 5,
+    maxTurns: 0,
+    completionSignal: null,
+    sessionId: null,
+    result: null,
+    error: null,
+    failureKind: null,
+    exitCode: 0,
+    prUrl: null,
+    businessUnit: "stackbilt",
+    createdAt: 'test-created_at',
+    startedAt: null,
+    completedAt: null,
+    createdBy: "operator",
+    dependsOn: null,
+    blockedBy: null,
+    allowedTools: null,
+    githubIssueRepo: null,
+    githubIssueNumber: 0,
+    preflightJson: null,
+    retryable: 0,
+    autopsyJson: null,
+    adversarialJson: null,
+    jobId: null,
+    branch: null,
+    utilityJson: null
+  };
+
+  it('accepts a valid CcTask', () => {
+    const result = CcTaskContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid category', () => {
+    const result = CcTaskContract.schema.safeParse({ ...validFixture, category: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid status', () => {
+    const result = CcTaskContract.schema.safeParse({ ...validFixture, status: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid authority', () => {
+    const result = CcTaskContract.schema.safeParse({ ...validFixture, authority: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid executor', () => {
+    const result = CcTaskContract.schema.safeParse({ ...validFixture, executor: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('CcTask state transitions', () => {
+  it('allows claim from pending → running', () => {
+    const transitions = CcTaskContract.states!.transitions['pending'];
+    expect(transitions['claim']).toBe('running');
+  });
+
+  it('allows cancel from pending → cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['pending'];
+    expect(transitions['cancel']).toBe('cancelled');
+  });
+
+  it('blocks create from pending', () => {
+    const transitions = CcTaskContract.states!.transitions['pending'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks complete from pending', () => {
+    const transitions = CcTaskContract.states!.transitions['pending'];
+    expect(transitions['complete']).toBeUndefined();
+  });
+
+  it('blocks fail from pending', () => {
+    const transitions = CcTaskContract.states!.transitions['pending'];
+    expect(transitions['fail']).toBeUndefined();
+  });
+
+  it('allows complete from running → completed', () => {
+    const transitions = CcTaskContract.states!.transitions['running'];
+    expect(transitions['complete']).toBe('completed');
+  });
+
+  it('allows fail from running → failed', () => {
+    const transitions = CcTaskContract.states!.transitions['running'];
+    expect(transitions['fail']).toBe('failed');
+  });
+
+  it('allows cancel from running → cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['running'];
+    expect(transitions['cancel']).toBe('cancelled');
+  });
+
+  it('blocks create from running', () => {
+    const transitions = CcTaskContract.states!.transitions['running'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks claim from running', () => {
+    const transitions = CcTaskContract.states!.transitions['running'];
+    expect(transitions['claim']).toBeUndefined();
+  });
+
+  it('blocks create from completed', () => {
+    const transitions = CcTaskContract.states!.transitions['completed'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks claim from completed', () => {
+    const transitions = CcTaskContract.states!.transitions['completed'];
+    expect(transitions['claim']).toBeUndefined();
+  });
+
+  it('blocks complete from completed', () => {
+    const transitions = CcTaskContract.states!.transitions['completed'];
+    expect(transitions['complete']).toBeUndefined();
+  });
+
+  it('blocks fail from completed', () => {
+    const transitions = CcTaskContract.states!.transitions['completed'];
+    expect(transitions['fail']).toBeUndefined();
+  });
+
+  it('blocks cancel from completed', () => {
+    const transitions = CcTaskContract.states!.transitions['completed'];
+    expect(transitions['cancel']).toBeUndefined();
+  });
+
+  it('blocks create from failed', () => {
+    const transitions = CcTaskContract.states!.transitions['failed'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks claim from failed', () => {
+    const transitions = CcTaskContract.states!.transitions['failed'];
+    expect(transitions['claim']).toBeUndefined();
+  });
+
+  it('blocks complete from failed', () => {
+    const transitions = CcTaskContract.states!.transitions['failed'];
+    expect(transitions['complete']).toBeUndefined();
+  });
+
+  it('blocks fail from failed', () => {
+    const transitions = CcTaskContract.states!.transitions['failed'];
+    expect(transitions['fail']).toBeUndefined();
+  });
+
+  it('blocks cancel from failed', () => {
+    const transitions = CcTaskContract.states!.transitions['failed'];
+    expect(transitions['cancel']).toBeUndefined();
+  });
+
+  it('blocks create from cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['cancelled'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks claim from cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['cancelled'];
+    expect(transitions['claim']).toBeUndefined();
+  });
+
+  it('blocks complete from cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['cancelled'];
+    expect(transitions['complete']).toBeUndefined();
+  });
+
+  it('blocks fail from cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['cancelled'];
+    expect(transitions['fail']).toBeUndefined();
+  });
+
+  it('blocks cancel from cancelled', () => {
+    const transitions = CcTaskContract.states!.transitions['cancelled'];
+    expect(transitions['cancel']).toBeUndefined();
+  });
+
+  it('starts in pending state', () => {
+    expect(CcTaskContract.states!.initial).toBe('pending');
+  });
+});
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for CognitiveAct — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface CognitiveAct {
+  id: string;
+  actType: 'chat_dispatch' | 'dreaming_synthesis' | 'self_improvement_pr' | 'goal_execution' | 'content_generation' | 'memory_consolidation' | 'cc_task_completion';
+  actor: string;
+  status?: 'sealed' | 'scored';
+  ts: string;
+  metricScore?: number;
+  metricDetail?: string;
+  rationale: string;
+  classification?: string;
+  costUsd?: number;
+  latencyMs?: number;
+  inputRef?: string;
+  outputRef?: string;
+  prevHash: string;
+  chainHash: string;
+  receiptRef: string;
+}
+
+export interface CognitiveActSealInput {
+  act_type: 'chat_dispatch' | 'dreaming_synthesis' | 'self_improvement_pr' | 'goal_execution' | 'content_generation' | 'memory_consolidation' | 'cc_task_completion';
+  actor: string;
+  rationale: string;
+  classification?: string | null;
+  cost_usd?: number | null;
+  latency_ms?: number | null;
+  input_ref?: string | null;
+  output_ref?: string | null;
+  metric_score?: number | null;
+  metric_detail?: unknown | null;
+  occurred_at?: string | null;
+}
+
+export type CognitiveActSealOutput = CognitiveAct;
+
+export interface CognitiveActScoreInput {
+  id: string;
+  metric_score: number;
+  metric_detail?: unknown;
+}
+
+export type CognitiveActScoreOutput = CognitiveAct;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for cognitive_acts
+-- Generated from CognitiveAct contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE cognitive_acts ADD COLUMN act_type TEXT CHECK (act_type IN ('chat_dispatch', 'dreaming_synthesis', 'self_improvement_pr', 'goal_execution', 'content_generation', 'memory_consolidation', 'cc_task_completion'));
+ALTER TABLE cognitive_acts ADD COLUMN actor TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN status TEXT NOT NULL DEFAULT 'sealed' CHECK (status IN ('sealed', 'scored'));
+-- ts: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set ts on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE cognitive_acts ADD COLUMN ts TEXT;
+UPDATE cognitive_acts SET ts = CURRENT_TIMESTAMP WHERE ts IS NULL;
+ALTER TABLE cognitive_acts ADD COLUMN metric_score REAL;
+ALTER TABLE cognitive_acts ADD COLUMN metric_detail TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN rationale TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN classification TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN cost_usd REAL;
+ALTER TABLE cognitive_acts ADD COLUMN latency_ms INTEGER;
+ALTER TABLE cognitive_acts ADD COLUMN input_ref TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN output_ref TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN prev_hash TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN chain_hash TEXT;
+ALTER TABLE cognitive_acts ADD COLUMN receipt_ref TEXT;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CognitiveAct",
+    "version": "1.0.0",
+    "description": "Tamper-evident record of every autonomous AEGIS act, sealed via audit-chain"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {}
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > routes is stable across runs and matches its snapshot 1`] = `
+"// CognitiveAct: no API surface defined
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > sdk is stable across runs and matches its snapshot 1`] = `
+"// CognitiveAct: no API surface defined
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from CognitiveAct contract v1.0.0
+-- Tamper-evident record of every autonomous AEGIS act, sealed via audit-chain
+
+CREATE TABLE IF NOT EXISTS cognitive_acts (
+  id TEXT PRIMARY KEY,
+  act_type TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'sealed',
+  ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  metric_score REAL,
+  metric_detail TEXT,
+  rationale TEXT NOT NULL,
+  classification TEXT,
+  cost_usd REAL,
+  latency_ms INTEGER,
+  input_ref TEXT,
+  output_ref TEXT,
+  prev_hash TEXT NOT NULL,
+  chain_hash TEXT NOT NULL,
+  receipt_ref TEXT NOT NULL,
+  CHECK (act_type IN ('chat_dispatch', 'dreaming_synthesis', 'self_improvement_pr', 'goal_execution', 'content_generation', 'memory_consolidation', 'cc_task_completion')),
+  CHECK (status IN ('sealed', 'scored'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_cognitive_acts_type_ts ON cognitive_acts(act_type, ts);
+CREATE INDEX IF NOT EXISTS idx_cognitive_acts_actor ON cognitive_acts(actor);
+CREATE INDEX IF NOT EXISTS idx_cognitive_acts_chain ON cognitive_acts(chain_hash);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > CognitiveAct > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for CognitiveAct contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { CognitiveActContract } from './cognitive_act.contract';
+
+describe('CognitiveAct schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    actType: 'chat_dispatch',
+    actor: 'test-actor',
+    status: 'sealed',
+    ts: 'test-ts',
+    metricScore: 0.0,
+    metricDetail: null,
+    rationale: 'test-rationale',
+    classification: null,
+    costUsd: 0.0,
+    latencyMs: 0,
+    inputRef: null,
+    outputRef: null,
+    prevHash: 'test-prev_hash',
+    chainHash: 'test-chain_hash',
+    receiptRef: 'test-receipt_ref'
+  };
+
+  it('accepts a valid CognitiveAct', () => {
+    const result = CognitiveActContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid act_type', () => {
+    const result = CognitiveActContract.schema.safeParse({ ...validFixture, actType: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid status', () => {
+    const result = CognitiveActContract.schema.safeParse({ ...validFixture, status: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('CognitiveAct state transitions', () => {
+  it('allows score from sealed → scored', () => {
+    const transitions = CognitiveActContract.states!.transitions['sealed'];
+    expect(transitions['score']).toBe('scored');
+  });
+
+  it('blocks seal from sealed', () => {
+    const transitions = CognitiveActContract.states!.transitions['sealed'];
+    expect(transitions['seal']).toBeUndefined();
+  });
+
+  it('blocks seal from scored', () => {
+    const transitions = CognitiveActContract.states!.transitions['scored'];
+    expect(transitions['seal']).toBeUndefined();
+  });
+
+  it('blocks score from scored', () => {
+    const transitions = CognitiveActContract.states!.transitions['scored'];
+    expect(transitions['score']).toBeUndefined();
+  });
+
+  it('starts in sealed state', () => {
+    expect(CognitiveActContract.states!.initial).toBe('sealed');
+  });
+});
+
+describe('CognitiveAct invariants', () => {
+  it('enforces: scored_requires_metric_score', () => {
+    // A scored act must have a non-null metric_score
+    // Applies to: score
+    expect(typeof CognitiveActContract.invariants!.find(i => i.name === 'scored_requires_metric_score')!.check).toBe('function');
+  });
+
+});"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for Entitlement — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface Entitlement {
+  id: string;
+  productKey: string;
+  accessState?: 'preview' | 'full' | 'expired' | 'revoked';
+  subjectId?: string;
+  subjectEmail?: string;
+  credentialRef?: string;
+  deviceId?: string;
+  verificationSource?: 'offline_preview' | 'provider_api' | 'manual_override';
+  grantedAt?: string;
+  expiresAt?: string;
+  revokedAt?: string;
+  revokedReason?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EntitlementBeginPreviewInput {
+  productKey: string;
+  deviceId?: string;
+}
+
+export type EntitlementBeginPreviewOutput = Entitlement;
+
+export interface EntitlementVerifyCredentialInput {
+  id: string;
+  credentialRef: string;
+  subjectEmail?: string;
+}
+
+export type EntitlementVerifyCredentialOutput = Entitlement;
+
+export interface EntitlementExpireInput {
+  id: string;
+}
+
+export type EntitlementExpireOutput = Entitlement;
+
+export interface EntitlementRevokeInput {
+  id: string;
+  reason: string;
+}
+
+export type EntitlementRevokeOutput = Entitlement;
+
+export interface EntitlementResetToPreviewInput {
+  id: string;
+}
+
+export type EntitlementResetToPreviewOutput = Entitlement;
+
+export const ENTITLEMENT_ROUTES = {
+  basePath: '/api/entitlements',
+  paths: {
+    beginPreview: { method: 'POST', path: '/preview' },
+    verifyCredential: { method: 'POST', path: '/:id/verify' },
+    expire: { method: 'POST', path: '/:id/expire' },
+    revoke: { method: 'POST', path: '/:id/revoke' },
+    resetToPreview: { method: 'POST', path: '/:id/reset' },
+  },
+} as const;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for entitlements
+-- Generated from Entitlement contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE entitlements ADD COLUMN product_key TEXT;
+ALTER TABLE entitlements ADD COLUMN access_state TEXT NOT NULL DEFAULT 'preview' CHECK (access_state IN ('preview', 'full', 'expired', 'revoked'));
+ALTER TABLE entitlements ADD COLUMN subject_id TEXT;
+ALTER TABLE entitlements ADD COLUMN subject_email TEXT;
+ALTER TABLE entitlements ADD COLUMN credential_ref TEXT;
+ALTER TABLE entitlements ADD COLUMN device_id TEXT;
+ALTER TABLE entitlements ADD COLUMN verification_source TEXT NOT NULL DEFAULT 'offline_preview' CHECK (verification_source IN ('offline_preview', 'provider_api', 'manual_override'));
+ALTER TABLE entitlements ADD COLUMN granted_at TEXT;
+ALTER TABLE entitlements ADD COLUMN expires_at TEXT;
+ALTER TABLE entitlements ADD COLUMN revoked_at TEXT;
+ALTER TABLE entitlements ADD COLUMN revoked_reason TEXT;
+-- created_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set created_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE entitlements ADD COLUMN created_at TEXT;
+UPDATE entitlements SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
+-- updated_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set updated_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE entitlements ADD COLUMN updated_at TEXT;
+UPDATE entitlements SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Entitlement API",
+    "version": "1.0.0",
+    "description": "Generic preview/full access entitlement with credential verification lifecycle"
+  },
+  "paths": {
+    "/api/entitlements/preview": {
+      "post": {
+        "operationId": "entitlement_beginPreview",
+        "summary": "beginPreview Entitlement",
+        "tags": [
+          "Entitlement"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementBeginPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/entitlements/{id}/verify": {
+      "post": {
+        "operationId": "entitlement_verifyCredential",
+        "summary": "verifyCredential Entitlement",
+        "tags": [
+          "Entitlement"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementVerifyCredentialInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/entitlements/{id}/expire": {
+      "post": {
+        "operationId": "entitlement_expire",
+        "summary": "expire Entitlement",
+        "tags": [
+          "Entitlement"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementExpireInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/entitlements/{id}/revoke": {
+      "post": {
+        "operationId": "entitlement_revoke",
+        "summary": "revoke Entitlement",
+        "tags": [
+          "Entitlement"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementRevokeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/entitlements/{id}/reset": {
+      "post": {
+        "operationId": "entitlement_resetToPreview",
+        "summary": "resetToPreview Entitlement",
+        "tags": [
+          "Entitlement"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementResetToPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Entitlement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productKey": {
+            "type": "string"
+          },
+          "accessState": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "full",
+              "expired",
+              "revoked"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "nullable": true
+          },
+          "subjectEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "credentialRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "deviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "verificationSource": {
+            "type": "string",
+            "enum": [
+              "offline_preview",
+              "provider_api",
+              "manual_override"
+            ]
+          },
+          "grantedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "productKey",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "EntitlementBeginPreviewInput": {
+        "type": "object",
+        "properties": {
+          "productKey": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productKey"
+        ]
+      },
+      "EntitlementVerifyCredentialInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "credentialRef": {
+            "type": "string"
+          },
+          "subjectEmail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "credentialRef"
+        ]
+      },
+      "EntitlementExpireInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "EntitlementRevokeInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ]
+      },
+      "EntitlementResetToPreviewInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > routes is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated routes for Entitlement contract v1.0.0
+ * Generic preview/full access entitlement with credential verification lifecycle
+ */
+
+import { Hono } from 'hono';
+import { EntitlementContract } from './entitlement.contract';
+import { emitContractEvent } from '@stackbilt/contracts';
+import { requireRole } from '../middleware/auth';
+
+const entitlementRoutes = new Hono<{ Bindings: Env }>();
+
+// beginPreview
+entitlementRoutes.post('/preview', async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = EntitlementContract.operations.beginPreview.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    const id = crypto.randomUUID();
+    await db.prepare(\`INSERT INTO entitlements (id, product_key, device_id) VALUES (?, ?, ?)\`).bind(id, parsed.data.productKey, parsed.data.deviceId).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Entitlement',
+      operation: 'beginPreview',
+      event: 'entitlement.preview_started',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } }, 201);
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// verifyCredential
+entitlementRoutes.post('/:id/verify', async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = EntitlementContract.operations.verifyCredential.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM entitlements WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Entitlement not found' } }, 404);
+    if (!['preview', 'expired'].includes(row.access_state as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot verifyCredential from \${row.access_state}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE entitlements SET access_state = ? WHERE id = ?\`).bind('full', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Entitlement',
+      operation: 'verifyCredential',
+      event: 'entitlement.verified',
+      entityId: id,
+      payload: { ...row, access_state: 'full' },
+    });
+    return c.json({ data: { ...row, access_state: 'full' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// expire
+entitlementRoutes.post('/:id/expire', requireRole(["system","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = EntitlementContract.operations.expire.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM entitlements WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Entitlement not found' } }, 404);
+    if (row.access_state !== 'full') {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot expire from \${row.access_state}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE entitlements SET access_state = ? WHERE id = ?\`).bind('expired', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Entitlement',
+      operation: 'expire',
+      event: 'entitlement.expired',
+      entityId: id,
+      payload: { ...row, access_state: 'expired' },
+    });
+    return c.json({ data: { ...row, access_state: 'expired' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// revoke
+entitlementRoutes.post('/:id/revoke', requireRole(["admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = EntitlementContract.operations.revoke.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM entitlements WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Entitlement not found' } }, 404);
+    if (!['preview', 'full', 'expired'].includes(row.access_state as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot revoke from \${row.access_state}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE entitlements SET access_state = ? WHERE id = ?\`).bind('revoked', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Entitlement',
+      operation: 'revoke',
+      event: 'entitlement.revoked',
+      entityId: id,
+      payload: { ...row, access_state: 'revoked' },
+    });
+    return c.json({ data: { ...row, access_state: 'revoked' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// resetToPreview
+entitlementRoutes.post('/:id/reset', requireRole(["admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = EntitlementContract.operations.resetToPreview.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM entitlements WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Entitlement not found' } }, 404);
+    if (!['full', 'expired', 'revoked'].includes(row.access_state as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot resetToPreview from \${row.access_state}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE entitlements SET access_state = ? WHERE id = ?\`).bind('preview', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Entitlement',
+      operation: 'resetToPreview',
+      event: 'entitlement.reset_preview',
+      entityId: id,
+      payload: { ...row, access_state: 'preview' },
+    });
+    return c.json({ data: { ...row, access_state: 'preview' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+export { entitlementRoutes };"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > sdk is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated SDK for Entitlement contract v1.0.0
+ * Generic preview/full access entitlement with credential verification lifecycle
+ */
+
+import { z } from 'zod';
+import { EntitlementContract } from './entitlement.contract';
+
+type Entitlement = z.infer<typeof EntitlementContract.schema>;
+
+export class EntitlementClient {
+  constructor(
+    private baseUrl: string,
+    private headers: Record<string, string> = {},
+  ) {}
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const url = \`\${this.baseUrl}/api/entitlements\${path}\`;
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...this.headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+      throw new Error((err as { error?: { message?: string } }).error?.message ?? \`HTTP \${res.status}\`);
+    }
+    return res.json() as Promise<T>;
+  }
+
+  async beginPreview(input: z.infer<typeof EntitlementContract.operations.beginPreview.input>): Promise<Entitlement> {
+    return this.request('POST', '/preview', input);
+  }
+
+  async verifyCredential(id: string, input: z.infer<typeof EntitlementContract.operations.verifyCredential.input>): Promise<Entitlement> {
+    return this.request('POST', \`/\${id}/verify\`, input);
+  }
+
+  async expire(id: string, input: z.infer<typeof EntitlementContract.operations.expire.input>): Promise<Entitlement> {
+    return this.request('POST', \`/\${id}/expire\`, input);
+  }
+
+  async revoke(id: string, input: z.infer<typeof EntitlementContract.operations.revoke.input>): Promise<Entitlement> {
+    return this.request('POST', \`/\${id}/revoke\`, input);
+  }
+
+  async resetToPreview(id: string, input: z.infer<typeof EntitlementContract.operations.resetToPreview.input>): Promise<Entitlement> {
+    return this.request('POST', \`/\${id}/reset\`, input);
+  }
+
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from Entitlement contract v1.0.0
+-- Generic preview/full access entitlement with credential verification lifecycle
+
+CREATE TABLE IF NOT EXISTS entitlements (
+  id TEXT PRIMARY KEY,
+  product_key TEXT NOT NULL,
+  access_state TEXT NOT NULL DEFAULT 'preview',
+  subject_id TEXT,
+  subject_email TEXT,
+  credential_ref TEXT,
+  device_id TEXT,
+  verification_source TEXT NOT NULL DEFAULT 'offline_preview',
+  granted_at TEXT,
+  expires_at TEXT,
+  revoked_at TEXT,
+  revoked_reason TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (access_state IN ('preview', 'full', 'expired', 'revoked')),
+  CHECK (verification_source IN ('offline_preview', 'provider_api', 'manual_override'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_entitlement_product_state ON entitlements(product_key, access_state);
+CREATE INDEX IF NOT EXISTS idx_entitlement_credential ON entitlements(credential_ref, access_state);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Entitlement > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for Entitlement contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { EntitlementContract } from './entitlement.contract';
+import { Hono } from 'hono';
+import { entitlementRoutes } from './entitlement.routes';
+
+describe('Entitlement schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    productKey: 'test-product_key',
+    accessState: 'preview',
+    subjectId: null,
+    subjectEmail: null,
+    credentialRef: null,
+    deviceId: null,
+    verificationSource: 'offline_preview',
+    grantedAt: null,
+    expiresAt: null,
+    revokedAt: null,
+    revokedReason: null,
+    createdAt: 'test-created_at',
+    updatedAt: 'test-updated_at'
+  };
+
+  it('accepts a valid Entitlement', () => {
+    const result = EntitlementContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid access_state', () => {
+    const result = EntitlementContract.schema.safeParse({ ...validFixture, accessState: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid verification_source', () => {
+    const result = EntitlementContract.schema.safeParse({ ...validFixture, verificationSource: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('Entitlement state transitions', () => {
+  it('allows verifyCredential from preview → full', () => {
+    const transitions = EntitlementContract.states!.transitions['preview'];
+    expect(transitions['verifyCredential']).toBe('full');
+  });
+
+  it('allows revoke from preview → revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['preview'];
+    expect(transitions['revoke']).toBe('revoked');
+  });
+
+  it('blocks beginPreview from preview', () => {
+    const transitions = EntitlementContract.states!.transitions['preview'];
+    expect(transitions['beginPreview']).toBeUndefined();
+  });
+
+  it('blocks expire from preview', () => {
+    const transitions = EntitlementContract.states!.transitions['preview'];
+    expect(transitions['expire']).toBeUndefined();
+  });
+
+  it('blocks resetToPreview from preview', () => {
+    const transitions = EntitlementContract.states!.transitions['preview'];
+    expect(transitions['resetToPreview']).toBeUndefined();
+  });
+
+  it('allows expire from full → expired', () => {
+    const transitions = EntitlementContract.states!.transitions['full'];
+    expect(transitions['expire']).toBe('expired');
+  });
+
+  it('allows revoke from full → revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['full'];
+    expect(transitions['revoke']).toBe('revoked');
+  });
+
+  it('allows resetToPreview from full → preview', () => {
+    const transitions = EntitlementContract.states!.transitions['full'];
+    expect(transitions['resetToPreview']).toBe('preview');
+  });
+
+  it('blocks beginPreview from full', () => {
+    const transitions = EntitlementContract.states!.transitions['full'];
+    expect(transitions['beginPreview']).toBeUndefined();
+  });
+
+  it('blocks verifyCredential from full', () => {
+    const transitions = EntitlementContract.states!.transitions['full'];
+    expect(transitions['verifyCredential']).toBeUndefined();
+  });
+
+  it('allows verifyCredential from expired → full', () => {
+    const transitions = EntitlementContract.states!.transitions['expired'];
+    expect(transitions['verifyCredential']).toBe('full');
+  });
+
+  it('allows revoke from expired → revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['expired'];
+    expect(transitions['revoke']).toBe('revoked');
+  });
+
+  it('allows resetToPreview from expired → preview', () => {
+    const transitions = EntitlementContract.states!.transitions['expired'];
+    expect(transitions['resetToPreview']).toBe('preview');
+  });
+
+  it('blocks beginPreview from expired', () => {
+    const transitions = EntitlementContract.states!.transitions['expired'];
+    expect(transitions['beginPreview']).toBeUndefined();
+  });
+
+  it('blocks expire from expired', () => {
+    const transitions = EntitlementContract.states!.transitions['expired'];
+    expect(transitions['expire']).toBeUndefined();
+  });
+
+  it('allows resetToPreview from revoked → preview', () => {
+    const transitions = EntitlementContract.states!.transitions['revoked'];
+    expect(transitions['resetToPreview']).toBe('preview');
+  });
+
+  it('blocks beginPreview from revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['revoked'];
+    expect(transitions['beginPreview']).toBeUndefined();
+  });
+
+  it('blocks verifyCredential from revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['revoked'];
+    expect(transitions['verifyCredential']).toBeUndefined();
+  });
+
+  it('blocks expire from revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['revoked'];
+    expect(transitions['expire']).toBeUndefined();
+  });
+
+  it('blocks revoke from revoked', () => {
+    const transitions = EntitlementContract.states!.transitions['revoked'];
+    expect(transitions['revoke']).toBeUndefined();
+  });
+
+  it('starts in preview state', () => {
+    expect(EntitlementContract.states!.initial).toBe('preview');
+  });
+});
+
+describe('Entitlement invariants', () => {
+  it('enforces: full_requires_credential_and_grant_time', () => {
+    // Full access must be backed by a credentialRef and grantedAt timestamp
+    // Applies to: verifyCredential, resetToPreview
+    expect(typeof EntitlementContract.invariants!.find(i => i.name === 'full_requires_credential_and_grant_time')!.check).toBe('function');
+  });
+
+  it('enforces: revoked_requires_reason', () => {
+    // Revoked access must include a reason
+    // Applies to: revoke
+    expect(typeof EntitlementContract.invariants!.find(i => i.name === 'revoked_requires_reason')!.check).toBe('function');
+  });
+
+});
+
+describe('Entitlement generated route handlers', () => {
+  function createMockDb(statements: string[]) {
+    return {
+      prepare(sql: string) {
+        statements.push(sql);
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return { id: '00000000-0000-0000-0000-000000000001' }; },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+  }
+
+  it('handles beginPreview through the generated route module', async () => {
+    const statements: string[] = [];
+    const app = new Hono<{ Bindings: { DB: ReturnType<typeof createMockDb> } }>();
+    app.route('/api/entitlements', entitlementRoutes);
+    const res = await app.request('/api/entitlements/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+    productKey: 'test-product_key',
+    deviceId: null
+  }),
+    }, { DB: createMockDb(statements) });
+
+    expect(res.status).toBeLessThan(500);
+    expect(statements.some(sql => sql.includes('entitlements'))).toBe(true);
+  });
+});"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for MediaAsset — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface MediaAsset {
+  id: string;
+  assetKey: string;
+  title: string;
+  role: 'menu_theme' | 'ambient_bed' | 'featured_song' | 'stinger' | 'narration';
+  status?: 'draft' | 'prompt_captured' | 'generated' | 'normalized' | 'available' | 'deprecated';
+  sourcePath?: string;
+  normalizedPath?: string;
+  promptSpec?: string;
+  contentSpec?: string;
+  notes?: string;
+  providerMetadata: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaAssetRegisterDraftInput {
+  assetKey: string;
+  title: string;
+  role: 'menu_theme' | 'ambient_bed' | 'featured_song' | 'stinger' | 'narration';
+}
+
+export type MediaAssetRegisterDraftOutput = MediaAsset;
+
+export interface MediaAssetCapturePromptInput {
+  id: string;
+  promptSpec: string;
+  contentSpec?: string;
+  notes?: string;
+}
+
+export type MediaAssetCapturePromptOutput = MediaAsset;
+
+export interface MediaAssetAttachGeneratedFileInput {
+  id: string;
+  sourcePath: string;
+}
+
+export type MediaAssetAttachGeneratedFileOutput = MediaAsset;
+
+export interface MediaAssetAttachNormalizedFileInput {
+  id: string;
+  normalizedPath: string;
+}
+
+export type MediaAssetAttachNormalizedFileOutput = MediaAsset;
+
+export interface MediaAssetRecordProviderMetadataInput {
+  id: string;
+  provider: string;
+  modelVersion: string;
+  projectId: string;
+  generationDate: string;
+  sourceUrl: string;
+}
+
+export type MediaAssetRecordProviderMetadataOutput = MediaAsset;
+
+export interface MediaAssetPublishAvailableInput {
+  id: string;
+}
+
+export type MediaAssetPublishAvailableOutput = MediaAsset;
+
+export interface MediaAssetDeprecateInput {
+  id: string;
+  reason: string;
+}
+
+export type MediaAssetDeprecateOutput = MediaAsset;
+
+export const MEDIA_ASSET_ROUTES = {
+  basePath: '/api/media-assets',
+  paths: {
+    registerDraft: { method: 'POST', path: '/' },
+    capturePrompt: { method: 'POST', path: '/:id/prompt' },
+    attachGeneratedFile: { method: 'POST', path: '/:id/generated' },
+    attachNormalizedFile: { method: 'POST', path: '/:id/normalized' },
+    recordProviderMetadata: { method: 'POST', path: '/:id/provenance/provider' },
+    publishAvailable: { method: 'POST', path: '/:id/publish' },
+    deprecate: { method: 'POST', path: '/:id/deprecate' },
+  },
+} as const;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for media_assets
+-- Generated from MediaAsset contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE media_assets ADD COLUMN asset_key TEXT;
+ALTER TABLE media_assets ADD COLUMN title TEXT;
+ALTER TABLE media_assets ADD COLUMN role TEXT CHECK (role IN ('menu_theme', 'ambient_bed', 'featured_song', 'stinger', 'narration'));
+ALTER TABLE media_assets ADD COLUMN status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'prompt_captured', 'generated', 'normalized', 'available', 'deprecated'));
+ALTER TABLE media_assets ADD COLUMN source_path TEXT;
+ALTER TABLE media_assets ADD COLUMN normalized_path TEXT;
+ALTER TABLE media_assets ADD COLUMN prompt_spec TEXT;
+ALTER TABLE media_assets ADD COLUMN content_spec TEXT;
+ALTER TABLE media_assets ADD COLUMN notes TEXT;
+ALTER TABLE media_assets ADD COLUMN provider_metadata TEXT;
+-- created_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set created_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE media_assets ADD COLUMN created_at TEXT;
+UPDATE media_assets SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
+-- updated_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set updated_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE media_assets ADD COLUMN updated_at TEXT;
+UPDATE media_assets SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MediaAsset API",
+    "version": "1.0.0",
+    "description": "Generated media lifecycle with provider provenance attestation"
+  },
+  "paths": {
+    "/api/media-assets/": {
+      "post": {
+        "operationId": "media_asset_registerDraft",
+        "summary": "registerDraft MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetRegisterDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/prompt": {
+      "post": {
+        "operationId": "media_asset_capturePrompt",
+        "summary": "capturePrompt MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetCapturePromptInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/generated": {
+      "post": {
+        "operationId": "media_asset_attachGeneratedFile",
+        "summary": "attachGeneratedFile MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetAttachGeneratedFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/normalized": {
+      "post": {
+        "operationId": "media_asset_attachNormalizedFile",
+        "summary": "attachNormalizedFile MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetAttachNormalizedFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/provenance/provider": {
+      "post": {
+        "operationId": "media_asset_recordProviderMetadata",
+        "summary": "recordProviderMetadata MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetRecordProviderMetadataInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/publish": {
+      "post": {
+        "operationId": "media_asset_publishAvailable",
+        "summary": "publishAvailable MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetPublishAvailableInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/media-assets/{id}/deprecate": {
+      "post": {
+        "operationId": "media_asset_deprecate",
+        "summary": "deprecate MediaAsset",
+        "tags": [
+          "MediaAsset"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetDeprecateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MediaAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "assetKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "menu_theme",
+              "ambient_bed",
+              "featured_song",
+              "stinger",
+              "narration"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "prompt_captured",
+              "generated",
+              "normalized",
+              "available",
+              "deprecated"
+            ]
+          },
+          "sourcePath": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalizedPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "promptSpec": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentSpec": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerMetadata": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assetKey",
+          "title",
+          "role",
+          "providerMetadata",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MediaAssetRegisterDraftInput": {
+        "type": "object",
+        "properties": {
+          "assetKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "assetKey",
+          "title",
+          "role"
+        ]
+      },
+      "MediaAssetCapturePromptInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "promptSpec": {
+            "type": "string"
+          },
+          "contentSpec": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "promptSpec"
+        ]
+      },
+      "MediaAssetAttachGeneratedFileInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sourcePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sourcePath"
+        ]
+      },
+      "MediaAssetAttachNormalizedFileInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "normalizedPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "normalizedPath"
+        ]
+      },
+      "MediaAssetRecordProviderMetadataInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "generationDate": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "modelVersion",
+          "projectId",
+          "generationDate",
+          "sourceUrl"
+        ]
+      },
+      "MediaAssetPublishAvailableInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "MediaAssetDeprecateInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > routes is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated routes for MediaAsset contract v1.0.0
+ * Generated media lifecycle with provider provenance attestation
+ */
+
+import { Hono } from 'hono';
+import { MediaAssetContract } from './media_asset.contract';
+import { emitContractEvent } from '@stackbilt/contracts';
+import { requireRole } from '../middleware/auth';
+
+const media_assetRoutes = new Hono<{ Bindings: Env }>();
+
+// registerDraft
+media_assetRoutes.post('/', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.registerDraft.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    const id = crypto.randomUUID();
+    await db.prepare(\`INSERT INTO media_assets (id, asset_key, title, role) VALUES (?, ?, ?, ?)\`).bind(id, parsed.data.assetKey, parsed.data.title, parsed.data.role).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'registerDraft',
+      event: 'media_asset.registered',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } }, 201);
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// capturePrompt
+media_assetRoutes.post('/:id/prompt', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.capturePrompt.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM media_assets WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'MediaAsset not found' } }, 404);
+    if (!['draft', 'prompt_captured'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot capturePrompt from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE media_assets SET status = ? WHERE id = ?\`).bind('prompt_captured', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'capturePrompt',
+      event: 'media_asset.prompt_captured',
+      entityId: id,
+      payload: { ...row, status: 'prompt_captured' },
+    });
+    return c.json({ data: { ...row, status: 'prompt_captured' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// attachGeneratedFile
+media_assetRoutes.post('/:id/generated', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.attachGeneratedFile.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM media_assets WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'MediaAsset not found' } }, 404);
+    if (!['prompt_captured', 'generated'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot attachGeneratedFile from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE media_assets SET status = ? WHERE id = ?\`).bind('generated', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'attachGeneratedFile',
+      event: 'media_asset.generated_attached',
+      entityId: id,
+      payload: { ...row, status: 'generated' },
+    });
+    return c.json({ data: { ...row, status: 'generated' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// attachNormalizedFile
+media_assetRoutes.post('/:id/normalized', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.attachNormalizedFile.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM media_assets WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'MediaAsset not found' } }, 404);
+    if (!['generated', 'normalized'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot attachNormalizedFile from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE media_assets SET status = ? WHERE id = ?\`).bind('normalized', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'attachNormalizedFile',
+      event: 'media_asset.normalized_attached',
+      entityId: id,
+      payload: { ...row, status: 'normalized' },
+    });
+    return c.json({ data: { ...row, status: 'normalized' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// recordProviderMetadata
+media_assetRoutes.post('/:id/provenance/provider', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.recordProviderMetadata.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    const id = crypto.randomUUID();
+    await db.prepare(\`INSERT INTO media_assets (id, id, provider, model_version, project_id, generation_date, source_url) VALUES (?, ?, ?, ?, ?, ?, ?)\`).bind(id, parsed.data.id, parsed.data.provider, parsed.data.modelVersion, parsed.data.projectId, parsed.data.generationDate, parsed.data.sourceUrl).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'recordProviderMetadata',
+      event: 'media_asset.metadata_recorded',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } }, 201);
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// publishAvailable
+media_assetRoutes.post('/:id/publish', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.publishAvailable.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM media_assets WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'MediaAsset not found' } }, 404);
+    if (row.status !== 'normalized') {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot publishAvailable from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE media_assets SET status = ? WHERE id = ?\`).bind('available', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'publishAvailable',
+      event: 'media_asset.available',
+      entityId: id,
+      payload: { ...row, status: 'available' },
+    });
+    return c.json({ data: { ...row, status: 'available' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// deprecate
+media_assetRoutes.post('/:id/deprecate', requireRole(["content_ops","admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = MediaAssetContract.operations.deprecate.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM media_assets WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'MediaAsset not found' } }, 404);
+    if (!['draft', 'prompt_captured', 'generated', 'normalized', 'available'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot deprecate from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE media_assets SET status = ? WHERE id = ?\`).bind('deprecated', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'MediaAsset',
+      operation: 'deprecate',
+      event: 'media_asset.deprecated',
+      entityId: id,
+      payload: { ...row, status: 'deprecated' },
+    });
+    return c.json({ data: { ...row, status: 'deprecated' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+export { media_assetRoutes };"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > sdk is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated SDK for MediaAsset contract v1.0.0
+ * Generated media lifecycle with provider provenance attestation
+ */
+
+import { z } from 'zod';
+import { MediaAssetContract } from './media_asset.contract';
+
+type MediaAsset = z.infer<typeof MediaAssetContract.schema>;
+
+export class MediaAssetClient {
+  constructor(
+    private baseUrl: string,
+    private headers: Record<string, string> = {},
+  ) {}
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const url = \`\${this.baseUrl}/api/media-assets\${path}\`;
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...this.headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+      throw new Error((err as { error?: { message?: string } }).error?.message ?? \`HTTP \${res.status}\`);
+    }
+    return res.json() as Promise<T>;
+  }
+
+  async registerDraft(input: z.infer<typeof MediaAssetContract.operations.registerDraft.input>): Promise<MediaAsset> {
+    return this.request('POST', '/', input);
+  }
+
+  async capturePrompt(id: string, input: z.infer<typeof MediaAssetContract.operations.capturePrompt.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/prompt\`, input);
+  }
+
+  async attachGeneratedFile(id: string, input: z.infer<typeof MediaAssetContract.operations.attachGeneratedFile.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/generated\`, input);
+  }
+
+  async attachNormalizedFile(id: string, input: z.infer<typeof MediaAssetContract.operations.attachNormalizedFile.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/normalized\`, input);
+  }
+
+  async recordProviderMetadata(id: string, input: z.infer<typeof MediaAssetContract.operations.recordProviderMetadata.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/provenance/provider\`, input);
+  }
+
+  async publishAvailable(id: string, input: z.infer<typeof MediaAssetContract.operations.publishAvailable.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/publish\`, input);
+  }
+
+  async deprecate(id: string, input: z.infer<typeof MediaAssetContract.operations.deprecate.input>): Promise<MediaAsset> {
+    return this.request('POST', \`/\${id}/deprecate\`, input);
+  }
+
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from MediaAsset contract v1.0.0
+-- Generated media lifecycle with provider provenance attestation
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id TEXT PRIMARY KEY,
+  asset_key TEXT NOT NULL,
+  title TEXT NOT NULL,
+  role TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',
+  source_path TEXT,
+  normalized_path TEXT,
+  prompt_spec TEXT,
+  content_spec TEXT,
+  notes TEXT,
+  provider_metadata TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (role IN ('menu_theme', 'ambient_bed', 'featured_song', 'stinger', 'narration')),
+  CHECK (status IN ('draft', 'prompt_captured', 'generated', 'normalized', 'available', 'deprecated'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_asset_status ON media_assets(status, updated_at);
+CREATE INDEX IF NOT EXISTS idx_media_asset_key ON media_assets(asset_key);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > MediaAsset > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for MediaAsset contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { MediaAssetContract } from './media_asset.contract';
+import { Hono } from 'hono';
+import { media_assetRoutes } from './media_asset.routes';
+
+describe('MediaAsset schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    assetKey: 'test-asset_key',
+    title: 'test-title',
+    role: 'menu_theme',
+    status: 'draft',
+    sourcePath: null,
+    normalizedPath: null,
+    promptSpec: null,
+    contentSpec: null,
+    notes: null,
+    providerMetadata: 'test-provider_metadata',
+    createdAt: 'test-created_at',
+    updatedAt: 'test-updated_at'
+  };
+
+  it('accepts a valid MediaAsset', () => {
+    const result = MediaAssetContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid role', () => {
+    const result = MediaAssetContract.schema.safeParse({ ...validFixture, role: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid status', () => {
+    const result = MediaAssetContract.schema.safeParse({ ...validFixture, status: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('MediaAsset state transitions', () => {
+  it('allows capturePrompt from draft → prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['capturePrompt']).toBe('prompt_captured');
+  });
+
+  it('allows deprecate from draft → deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['deprecate']).toBe('deprecated');
+  });
+
+  it('blocks registerDraft from draft', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks attachGeneratedFile from draft', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['attachGeneratedFile']).toBeUndefined();
+  });
+
+  it('blocks attachNormalizedFile from draft', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['attachNormalizedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from draft', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('blocks publishAvailable from draft', () => {
+    const transitions = MediaAssetContract.states!.transitions['draft'];
+    expect(transitions['publishAvailable']).toBeUndefined();
+  });
+
+  it('allows attachGeneratedFile from prompt_captured → generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['attachGeneratedFile']).toBe('generated');
+  });
+
+  it('allows deprecate from prompt_captured → deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['deprecate']).toBe('deprecated');
+  });
+
+  it('blocks registerDraft from prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks capturePrompt from prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['capturePrompt']).toBeUndefined();
+  });
+
+  it('blocks attachNormalizedFile from prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['attachNormalizedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('blocks publishAvailable from prompt_captured', () => {
+    const transitions = MediaAssetContract.states!.transitions['prompt_captured'];
+    expect(transitions['publishAvailable']).toBeUndefined();
+  });
+
+  it('allows attachNormalizedFile from generated → normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['attachNormalizedFile']).toBe('normalized');
+  });
+
+  it('allows deprecate from generated → deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['deprecate']).toBe('deprecated');
+  });
+
+  it('blocks registerDraft from generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks capturePrompt from generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['capturePrompt']).toBeUndefined();
+  });
+
+  it('blocks attachGeneratedFile from generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['attachGeneratedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('blocks publishAvailable from generated', () => {
+    const transitions = MediaAssetContract.states!.transitions['generated'];
+    expect(transitions['publishAvailable']).toBeUndefined();
+  });
+
+  it('allows publishAvailable from normalized → available', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['publishAvailable']).toBe('available');
+  });
+
+  it('allows deprecate from normalized → deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['deprecate']).toBe('deprecated');
+  });
+
+  it('blocks registerDraft from normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks capturePrompt from normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['capturePrompt']).toBeUndefined();
+  });
+
+  it('blocks attachGeneratedFile from normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['attachGeneratedFile']).toBeUndefined();
+  });
+
+  it('blocks attachNormalizedFile from normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['attachNormalizedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from normalized', () => {
+    const transitions = MediaAssetContract.states!.transitions['normalized'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('allows deprecate from available → deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['deprecate']).toBe('deprecated');
+  });
+
+  it('blocks registerDraft from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks capturePrompt from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['capturePrompt']).toBeUndefined();
+  });
+
+  it('blocks attachGeneratedFile from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['attachGeneratedFile']).toBeUndefined();
+  });
+
+  it('blocks attachNormalizedFile from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['attachNormalizedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('blocks publishAvailable from available', () => {
+    const transitions = MediaAssetContract.states!.transitions['available'];
+    expect(transitions['publishAvailable']).toBeUndefined();
+  });
+
+  it('blocks registerDraft from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['registerDraft']).toBeUndefined();
+  });
+
+  it('blocks capturePrompt from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['capturePrompt']).toBeUndefined();
+  });
+
+  it('blocks attachGeneratedFile from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['attachGeneratedFile']).toBeUndefined();
+  });
+
+  it('blocks attachNormalizedFile from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['attachNormalizedFile']).toBeUndefined();
+  });
+
+  it('blocks recordProviderMetadata from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['recordProviderMetadata']).toBeUndefined();
+  });
+
+  it('blocks publishAvailable from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['publishAvailable']).toBeUndefined();
+  });
+
+  it('blocks deprecate from deprecated', () => {
+    const transitions = MediaAssetContract.states!.transitions['deprecated'];
+    expect(transitions['deprecate']).toBeUndefined();
+  });
+
+  it('starts in draft state', () => {
+    expect(MediaAssetContract.states!.initial).toBe('draft');
+  });
+});
+
+describe('MediaAsset invariants', () => {
+  it('enforces: available_requires_normalized_path_and_metadata', () => {
+    // Available asset must have normalized path and complete provider metadata
+    // Applies to: publishAvailable
+    expect(typeof MediaAssetContract.invariants!.find(i => i.name === 'available_requires_normalized_path_and_metadata')!.check).toBe('function');
+  });
+
+});
+
+describe('MediaAsset generated route handlers', () => {
+  function createMockDb(statements: string[]) {
+    return {
+      prepare(sql: string) {
+        statements.push(sql);
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return { id: '00000000-0000-0000-0000-000000000001' }; },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+  }
+
+  it('handles registerDraft through the generated route module', async () => {
+    const statements: string[] = [];
+    const app = new Hono<{ Bindings: { DB: ReturnType<typeof createMockDb> } }>();
+    app.route('/api/media-assets', media_assetRoutes);
+    const res = await app.request('/api/media-assets/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+    assetKey: 'test-asset_key',
+    title: 'test-title',
+    role: 'menu_theme'
+  }),
+    }, { DB: createMockDb(statements) });
+
+    expect(res.status).toBeLessThan(500);
+    expect(statements.length).toBe(0);
+  });
+});"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for Recipe — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface Recipe {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string;
+  ingredients: string;
+  instructions: string;
+  servings: number;
+  prepTimeMinutes: number;
+  cookTimeMinutes: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  tags: string;
+  status?: 'draft' | 'published' | 'archived';
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecipeCreateInput {
+  userId: string;
+  title: string;
+  description?: string;
+  ingredients: unknown[];
+  instructions: string;
+  servings: number;
+  prepTimeMinutes: number;
+  cookTimeMinutes: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  tags?: unknown[];
+}
+
+export type RecipeCreateOutput = Recipe;
+
+export interface RecipeUpdateInput {
+  id: string;
+  title?: string;
+  description?: string;
+  ingredients?: unknown[];
+  instructions?: string;
+  servings?: number;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  tags?: unknown[];
+}
+
+export type RecipeUpdateOutput = Recipe;
+
+export interface RecipePublishInput {
+  id: string;
+}
+
+export type RecipePublishOutput = Recipe;
+
+export interface RecipeArchiveInput {
+  id: string;
+}
+
+export type RecipeArchiveOutput = Recipe;
+
+export interface RecipeDeleteInput {
+  id: string;
+}
+
+export interface RecipeDeleteOutput {
+  deleted: boolean;
+}
+
+export const RECIPE_ROUTES = {
+  basePath: '/api/recipes',
+  paths: {
+    create: { method: 'POST', path: '/' },
+    list: { method: 'GET', path: '/' },
+    get: { method: 'GET', path: '/:id' },
+    update: { method: 'PUT', path: '/:id' },
+    publish: { method: 'POST', path: '/:id/publish' },
+    archive: { method: 'POST', path: '/:id/archive' },
+    delete: { method: 'DELETE', path: '/:id' },
+  },
+} as const;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for recipes
+-- Generated from Recipe contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE recipes ADD COLUMN user_id TEXT;
+ALTER TABLE recipes ADD COLUMN title TEXT;
+ALTER TABLE recipes ADD COLUMN description TEXT;
+ALTER TABLE recipes ADD COLUMN ingredients TEXT;
+ALTER TABLE recipes ADD COLUMN instructions TEXT;
+ALTER TABLE recipes ADD COLUMN servings INTEGER;
+ALTER TABLE recipes ADD COLUMN prep_time_minutes INTEGER;
+ALTER TABLE recipes ADD COLUMN cook_time_minutes INTEGER;
+ALTER TABLE recipes ADD COLUMN difficulty TEXT CHECK (difficulty IN ('easy', 'medium', 'hard'));
+ALTER TABLE recipes ADD COLUMN tags TEXT;
+ALTER TABLE recipes ADD COLUMN status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived'));
+ALTER TABLE recipes ADD COLUMN published_at TEXT;
+-- created_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set created_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE recipes ADD COLUMN created_at TEXT;
+UPDATE recipes SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
+-- updated_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set updated_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE recipes ADD COLUMN updated_at TEXT;
+UPDATE recipes SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Recipe API",
+    "version": "1.0.0",
+    "description": "A cooking recipe with lifecycle management"
+  },
+  "paths": {
+    "/api/recipes/": {
+      "post": {
+        "operationId": "recipe_create",
+        "summary": "create Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCreateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "recipe_list",
+        "summary": "list Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/recipes/{id}": {
+      "get": {
+        "operationId": "recipe_get",
+        "summary": "get Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        }
+      },
+      "put": {
+        "operationId": "recipe_update",
+        "summary": "update Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "recipe_delete",
+        "summary": "delete Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/recipes/{id}/publish": {
+      "post": {
+        "operationId": "recipe_publish",
+        "summary": "publish Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipePublishInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/recipes/{id}/archive": {
+      "post": {
+        "operationId": "recipe_archive",
+        "summary": "archive Recipe",
+        "tags": [
+          "Recipe"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeArchiveInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Recipe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "ingredients": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "prepTimeMinutes": {
+            "type": "integer"
+          },
+          "cookTimeMinutes": {
+            "type": "integer"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "tags": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "title",
+          "ingredients",
+          "instructions",
+          "servings",
+          "prepTimeMinutes",
+          "cookTimeMinutes",
+          "difficulty",
+          "tags",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RecipeCreateInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "ingredients": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "servings": {
+            "type": "integer"
+          },
+          "prepTimeMinutes": {
+            "type": "integer"
+          },
+          "cookTimeMinutes": {
+            "type": "integer"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "title",
+          "ingredients",
+          "instructions",
+          "servings",
+          "prepTimeMinutes",
+          "cookTimeMinutes",
+          "difficulty"
+        ]
+      },
+      "RecipeUpdateInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "ingredients": {
+            "type": "string",
+            "nullable": true
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "servings": {
+            "type": "integer",
+            "nullable": true
+          },
+          "difficulty": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "RecipePublishInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "RecipeArchiveInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "RecipeDeleteInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > routes is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated routes for Recipe contract v1.0.0
+ * A cooking recipe with lifecycle management
+ */
+
+import { Hono } from 'hono';
+import { RecipeContract } from './recipe.contract';
+import { emitContractEvent } from '@stackbilt/contracts';
+import { requireAuth, requireOwner } from '../middleware/auth';
+
+const recipeRoutes = new Hono<{ Bindings: Env }>();
+
+// create
+recipeRoutes.post('/', requireAuth(), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = RecipeContract.operations.create.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    const id = crypto.randomUUID();
+    await db.prepare(\`INSERT INTO recipes (id, user_id, title, description, ingredients, instructions, servings, prep_time_minutes, cook_time_minutes, difficulty, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\`).bind(id, parsed.data.userId, parsed.data.title, parsed.data.description, parsed.data.ingredients, parsed.data.instructions, parsed.data.servings, parsed.data.prepTimeMinutes, parsed.data.cookTimeMinutes, parsed.data.difficulty, parsed.data.tags).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Recipe',
+      operation: 'create',
+      event: 'recipe.created',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } }, 201);
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// list
+recipeRoutes.get('/', async (c) => {
+  try {
+    const db = c.env.DB;
+    const { results } = await db.prepare(\`SELECT * FROM recipes LIMIT 100\`).all();
+    return c.json({ data: results });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// get
+recipeRoutes.get('/:id', async (c) => {
+  try {
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM recipes WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Recipe not found' } }, 404);
+    return c.json({ data: row });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// update
+recipeRoutes.put('/:id', requireOwner('userId'), async (c) => {
+  try {
+    const id = c.req.param('id');
+    const body = await c.req.json();
+    const parsed = RecipeContract.operations.update.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    await db.prepare(\`UPDATE recipes SET id = ?, title = ?, description = ?, ingredients = ?, instructions = ?, servings = ?, difficulty = ?, tags = ? WHERE id = ?\`).bind(parsed.data.id, parsed.data.title, parsed.data.description, parsed.data.ingredients, parsed.data.instructions, parsed.data.servings, parsed.data.difficulty, parsed.data.tags, id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Recipe',
+      operation: 'update',
+      event: 'recipe.updated',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// publish
+recipeRoutes.post('/:id/publish', requireOwner('userId'), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = RecipeContract.operations.publish.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM recipes WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Recipe not found' } }, 404);
+    if (row.status !== 'draft') {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot publish from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE recipes SET status = ? WHERE id = ?\`).bind('published', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Recipe',
+      operation: 'publish',
+      event: 'recipe.published',
+      entityId: id,
+      payload: { ...row, status: 'published' },
+    });
+    return c.json({ data: { ...row, status: 'published' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// archive
+recipeRoutes.post('/:id/archive', requireOwner('userId'), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = RecipeContract.operations.archive.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM recipes WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'Recipe not found' } }, 404);
+    if (!['draft', 'published'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot archive from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE recipes SET status = ? WHERE id = ?\`).bind('archived', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'Recipe',
+      operation: 'archive',
+      event: 'recipe.archived',
+      entityId: id,
+      payload: { ...row, status: 'archived' },
+    });
+    return c.json({ data: { ...row, status: 'archived' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// delete
+recipeRoutes.delete('/:id', requireOwner('userId'), async (c) => {
+  try {
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    await db.prepare(\`DELETE FROM recipes WHERE id = ?\`).bind(id).run();
+    return c.json({ data: { id } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+export { recipeRoutes };"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > sdk is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated SDK for Recipe contract v1.0.0
+ * A cooking recipe with lifecycle management
+ */
+
+import { z } from 'zod';
+import { RecipeContract } from './recipe.contract';
+
+type Recipe = z.infer<typeof RecipeContract.schema>;
+
+export class RecipeClient {
+  constructor(
+    private baseUrl: string,
+    private headers: Record<string, string> = {},
+  ) {}
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const url = \`\${this.baseUrl}/api/recipes\${path}\`;
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...this.headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+      throw new Error((err as { error?: { message?: string } }).error?.message ?? \`HTTP \${res.status}\`);
+    }
+    return res.json() as Promise<T>;
+  }
+
+  async create(input: z.infer<typeof RecipeContract.operations.create.input>): Promise<Recipe> {
+    return this.request('POST', '/', input);
+  }
+
+  async list(): Promise<unknown> {
+    return this.request('GET', '/');
+  }
+
+  async get(id: string): Promise<unknown> {
+    return this.request('GET', \`/\${id}\`);
+  }
+
+  async update(id: string, input: z.infer<typeof RecipeContract.operations.update.input>): Promise<Recipe> {
+    return this.request('PUT', \`/\${id}\`, input);
+  }
+
+  async publish(id: string, input: z.infer<typeof RecipeContract.operations.publish.input>): Promise<Recipe> {
+    return this.request('POST', \`/\${id}/publish\`, input);
+  }
+
+  async archive(id: string, input: z.infer<typeof RecipeContract.operations.archive.input>): Promise<Recipe> {
+    return this.request('POST', \`/\${id}/archive\`, input);
+  }
+
+  async delete(id: string): Promise<unknown> {
+    return this.request('DELETE', \`/\${id}\`);
+  }
+
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from Recipe contract v1.0.0
+-- A cooking recipe with lifecycle management
+
+CREATE TABLE IF NOT EXISTS recipes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  ingredients TEXT NOT NULL,
+  instructions TEXT NOT NULL,
+  servings INTEGER NOT NULL,
+  prep_time_minutes INTEGER NOT NULL,
+  cook_time_minutes INTEGER NOT NULL,
+  difficulty TEXT NOT NULL,
+  tags TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',
+  published_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (difficulty IN ('easy', 'medium', 'hard')),
+  CHECK (status IN ('draft', 'published', 'archived'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_recipe_user ON recipes(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_recipe_status ON recipes(status, published_at);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > Recipe > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for Recipe contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { RecipeContract } from './recipe.contract';
+import { Hono } from 'hono';
+import { recipeRoutes } from './recipe.routes';
+
+describe('Recipe schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    userId: 'test-user_id',
+    title: 'test-title',
+    description: null,
+    ingredients: 'test-ingredients',
+    instructions: 'test-instructions',
+    servings: 0,
+    prepTimeMinutes: 0,
+    cookTimeMinutes: 0,
+    difficulty: 'easy',
+    tags: 'test-tags',
+    status: 'draft',
+    publishedAt: null,
+    createdAt: 'test-created_at',
+    updatedAt: 'test-updated_at'
+  };
+
+  it('accepts a valid Recipe', () => {
+    const result = RecipeContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid difficulty', () => {
+    const result = RecipeContract.schema.safeParse({ ...validFixture, difficulty: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid status', () => {
+    const result = RecipeContract.schema.safeParse({ ...validFixture, status: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('Recipe state transitions', () => {
+  it('allows publish from draft → published', () => {
+    const transitions = RecipeContract.states!.transitions['draft'];
+    expect(transitions['publish']).toBe('published');
+  });
+
+  it('allows archive from draft → archived', () => {
+    const transitions = RecipeContract.states!.transitions['draft'];
+    expect(transitions['archive']).toBe('archived');
+  });
+
+  it('blocks create from draft', () => {
+    const transitions = RecipeContract.states!.transitions['draft'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from draft', () => {
+    const transitions = RecipeContract.states!.transitions['draft'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('allows archive from published → archived', () => {
+    const transitions = RecipeContract.states!.transitions['published'];
+    expect(transitions['archive']).toBe('archived');
+  });
+
+  it('blocks create from published', () => {
+    const transitions = RecipeContract.states!.transitions['published'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from published', () => {
+    const transitions = RecipeContract.states!.transitions['published'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('blocks publish from published', () => {
+    const transitions = RecipeContract.states!.transitions['published'];
+    expect(transitions['publish']).toBeUndefined();
+  });
+
+  it('blocks delete from published', () => {
+    const transitions = RecipeContract.states!.transitions['published'];
+    expect(transitions['delete']).toBeUndefined();
+  });
+
+  it('blocks create from archived', () => {
+    const transitions = RecipeContract.states!.transitions['archived'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from archived', () => {
+    const transitions = RecipeContract.states!.transitions['archived'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('blocks publish from archived', () => {
+    const transitions = RecipeContract.states!.transitions['archived'];
+    expect(transitions['publish']).toBeUndefined();
+  });
+
+  it('blocks archive from archived', () => {
+    const transitions = RecipeContract.states!.transitions['archived'];
+    expect(transitions['archive']).toBeUndefined();
+  });
+
+  it('blocks delete from archived', () => {
+    const transitions = RecipeContract.states!.transitions['archived'];
+    expect(transitions['delete']).toBeUndefined();
+  });
+
+  it('starts in draft state', () => {
+    expect(RecipeContract.states!.initial).toBe('draft');
+  });
+});
+
+describe('Recipe invariants', () => {
+  it('enforces: requires_ingredients', () => {
+    // Published recipes must have at least one ingredient
+    // Applies to: publish
+    expect(typeof RecipeContract.invariants!.find(i => i.name === 'requires_ingredients')!.check).toBe('function');
+  });
+
+});
+
+describe('Recipe generated route handlers', () => {
+  function createMockDb(statements: string[]) {
+    return {
+      prepare(sql: string) {
+        statements.push(sql);
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return { id: '00000000-0000-0000-0000-000000000001' }; },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+  }
+
+  it('handles list through the generated route module', async () => {
+    const statements: string[] = [];
+    const app = new Hono<{ Bindings: { DB: ReturnType<typeof createMockDb> } }>();
+    app.route('/api/recipes', recipeRoutes);
+    const res = await app.request('/api/recipes/', {
+      method: 'GET',
+    }, { DB: createMockDb(statements) });
+
+    expect(res.status).toBeLessThan(500);
+    expect(statements.some(sql => sql.includes('recipes'))).toBe(true);
+  });
+});"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > apiTypes is stable across runs and matches its snapshot 1`] = `
+"// API types for User — generated from @stackbilt/contracts
+// Contract version: 1.0.0
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  status?: 'active' | 'suspended' | 'deleted';
+  tier?: 'free' | 'hobby' | 'pro';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserCreateInput {
+  email: string;
+  name: string;
+  tier?: 'free' | 'hobby' | 'pro';
+}
+
+export type UserCreateOutput = User;
+
+export interface UserUpdateInput {
+  id: string;
+  name?: string;
+  tier?: 'free' | 'hobby' | 'pro';
+}
+
+export type UserUpdateOutput = User;
+
+export interface UserSuspendInput {
+  id: string;
+}
+
+export type UserSuspendOutput = User;
+
+export interface UserReactivateInput {
+  id: string;
+}
+
+export type UserReactivateOutput = User;
+
+export interface UserDeleteInput {
+  id: string;
+}
+
+export type UserDeleteOutput = User;
+
+export const USER_ROUTES = {
+  basePath: '/api/users',
+  paths: {
+    create: { method: 'POST', path: '/' },
+    get: { method: 'GET', path: '/:id' },
+    update: { method: 'PUT', path: '/:id' },
+    suspend: { method: 'POST', path: '/:id/suspend' },
+    reactivate: { method: 'POST', path: '/:id/reactivate' },
+    delete: { method: 'DELETE', path: '/:id' },
+  },
+} as const;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > migration is stable across runs and matches its snapshot 1`] = `
+"-- ALTER TABLE migration for users
+-- Generated from User contract v1.0.0
+
+-- New columns to add:
+ALTER TABLE users ADD COLUMN email TEXT;
+ALTER TABLE users ADD COLUMN name TEXT;
+ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'deleted'));
+ALTER TABLE users ADD COLUMN tier TEXT NOT NULL DEFAULT 'free' CHECK (tier IN ('free', 'hobby', 'pro'));
+-- created_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set created_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE users ADD COLUMN created_at TEXT;
+UPDATE users SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
+-- updated_at: SQLite cannot ADD COLUMN with non-constant DEFAULT CURRENT_TIMESTAMP on a table with rows.
+-- Added nullable with no default; existing rows are backfilled below. New rows get no DB default:
+-- set updated_at on insert, or rebuild the table to restore NOT NULL DEFAULT CURRENT_TIMESTAMP.
+ALTER TABLE users ADD COLUMN updated_at TEXT;
+UPDATE users SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > openapi is stable across runs and matches its snapshot 1`] = `
+"{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "User API",
+    "version": "1.0.0",
+    "description": "Platform user — ownership anchor for all ref() FK references"
+  },
+  "paths": {
+    "/api/users/": {
+      "post": {
+        "operationId": "user_create",
+        "summary": "create User",
+        "tags": [
+          "User"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "operationId": "user_get",
+        "summary": "get User",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "user_update",
+        "summary": "update User",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "user_delete",
+        "summary": "delete User",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/users/{id}/suspend": {
+      "post": {
+        "operationId": "user_suspend",
+        "summary": "suspend User",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSuspendInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/users/{id}/reactivate": {
+      "post": {
+        "operationId": "user_reactivate",
+        "summary": "reactivate User",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserReactivateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "deleted"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "hobby",
+              "pro"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UserCreateInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "email",
+          "name"
+        ]
+      },
+      "UserUpdateInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "tier": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "UserSuspendInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "UserReactivateInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "UserDeleteInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > routes is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated routes for User contract v1.0.0
+ * Platform user — ownership anchor for all ref() FK references
+ */
+
+import { Hono } from 'hono';
+import { UserContract } from './user.contract';
+import { emitContractEvent } from '@stackbilt/contracts';
+import { requireAuth, requireOwner, requireRole } from '../middleware/auth';
+
+const userRoutes = new Hono<{ Bindings: Env }>();
+
+// create
+userRoutes.post('/', async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = UserContract.operations.create.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    const id = crypto.randomUUID();
+    await db.prepare(\`INSERT INTO users (id, email, name, tier) VALUES (?, ?, ?, ?)\`).bind(id, parsed.data.email, parsed.data.name, parsed.data.tier).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'User',
+      operation: 'create',
+      event: 'user.created',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } }, 201);
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// get
+userRoutes.get('/:id', requireOwner('id'), async (c) => {
+  try {
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM users WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'User not found' } }, 404);
+    return c.json({ data: row });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// update
+userRoutes.put('/:id', requireOwner('id'), async (c) => {
+  try {
+    const id = c.req.param('id');
+    const body = await c.req.json();
+    const parsed = UserContract.operations.update.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const db = c.env.DB;
+    await db.prepare(\`UPDATE users SET id = ?, name = ?, tier = ? WHERE id = ?\`).bind(parsed.data.id, parsed.data.name, parsed.data.tier, id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'User',
+      operation: 'update',
+      event: 'user.updated',
+      entityId: id,
+      payload: { id, ...parsed.data },
+    });
+    return c.json({ data: { id, ...parsed.data } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// suspend
+userRoutes.post('/:id/suspend', requireRole(["admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = UserContract.operations.suspend.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM users WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'User not found' } }, 404);
+    if (row.status !== 'active') {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot suspend from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE users SET status = ? WHERE id = ?\`).bind('suspended', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'User',
+      operation: 'suspend',
+      event: 'user.suspended',
+      entityId: id,
+      payload: { ...row, status: 'suspended' },
+    });
+    return c.json({ data: { ...row, status: 'suspended' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// reactivate
+userRoutes.post('/:id/reactivate', requireRole(["admin"]), async (c) => {
+  try {
+    const body = await c.req.json();
+    const parsed = UserContract.operations.reactivate.input.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: { code: 'INVALID_INPUT', message: parsed.error.message } }, 400);
+    }
+
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM users WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'User not found' } }, 404);
+    if (row.status !== 'suspended') {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot reactivate from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE users SET status = ? WHERE id = ?\`).bind('active', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'User',
+      operation: 'reactivate',
+      event: 'user.reactivated',
+      entityId: id,
+      payload: { ...row, status: 'active' },
+    });
+    return c.json({ data: { ...row, status: 'active' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+// delete
+userRoutes.delete('/:id', requireOwner('id'), async (c) => {
+  try {
+    const id = c.req.param('id');
+    const db = c.env.DB;
+    const row = await db.prepare(\`SELECT * FROM users WHERE id = ?\`).bind(id).first();
+    if (!row) return c.json({ error: { code: 'NOT_FOUND', message: 'User not found' } }, 404);
+    if (!['active', 'suspended'].includes(row.status as string)) {
+      return c.json({ error: { code: 'INVALID_STATE', message: \`Cannot delete from \${row.status}\` } }, 409);
+    }
+
+    await db.prepare(\`UPDATE users SET status = ? WHERE id = ?\`).bind('deleted', id).run();
+    await emitContractEvent(c.get('contractEventSink'), {
+      contract: 'User',
+      operation: 'delete',
+      event: 'user.deleted',
+      entityId: id,
+      payload: { ...row, status: 'deleted' },
+    });
+    return c.json({ data: { ...row, status: 'deleted' } });
+  } catch (err) {
+    return c.json({ error: { code: 'INTERNAL_ERROR', message: err instanceof Error ? err.message : 'Unknown error' } }, 500);
+  }
+});
+
+export { userRoutes };"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > sdk is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated SDK for User contract v1.0.0
+ * Platform user — ownership anchor for all ref() FK references
+ */
+
+import { z } from 'zod';
+import { UserContract } from './user.contract';
+
+type User = z.infer<typeof UserContract.schema>;
+
+export class UserClient {
+  constructor(
+    private baseUrl: string,
+    private headers: Record<string, string> = {},
+  ) {}
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const url = \`\${this.baseUrl}/api/users\${path}\`;
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...this.headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+      throw new Error((err as { error?: { message?: string } }).error?.message ?? \`HTTP \${res.status}\`);
+    }
+    return res.json() as Promise<T>;
+  }
+
+  async create(input: z.infer<typeof UserContract.operations.create.input>): Promise<User> {
+    return this.request('POST', '/', input);
+  }
+
+  async get(id: string): Promise<unknown> {
+    return this.request('GET', \`/\${id}\`);
+  }
+
+  async update(id: string, input: z.infer<typeof UserContract.operations.update.input>): Promise<User> {
+    return this.request('PUT', \`/\${id}\`, input);
+  }
+
+  async suspend(id: string, input: z.infer<typeof UserContract.operations.suspend.input>): Promise<User> {
+    return this.request('POST', \`/\${id}/suspend\`, input);
+  }
+
+  async reactivate(id: string, input: z.infer<typeof UserContract.operations.reactivate.input>): Promise<User> {
+    return this.request('POST', \`/\${id}/reactivate\`, input);
+  }
+
+  async delete(id: string): Promise<User> {
+    return this.request('DELETE', \`/\${id}\`);
+  }
+
+}"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > sql is stable across runs and matches its snapshot 1`] = `
+"-- Generated from User contract v1.0.0
+-- Platform user — ownership anchor for all ref() FK references
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  tier TEXT NOT NULL DEFAULT 'free',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (status IN ('active', 'suspended', 'deleted')),
+  CHECK (tier IN ('free', 'hobby', 'pro'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_user_status ON users(status, tier);
+"
+`;
+
+exports[`generator outputs are deterministic and pinned > User > tests is stable across runs and matches its snapshot 1`] = `
+"/**
+ * Generated tests for User contract v1.0.0
+ */
+
+import { describe, it, expect } from 'vitest';
+import { UserContract } from './user.contract';
+import { Hono } from 'hono';
+import { userRoutes } from './user.routes';
+
+describe('User schema validation', () => {
+  const validFixture = {
+    id: '00000000-0000-0000-0000-000000000001',
+    email: 'test-email',
+    name: 'test-name',
+    status: 'active',
+    tier: 'free',
+    createdAt: 'test-created_at',
+    updatedAt: 'test-updated_at'
+  };
+
+  it('accepts a valid User', () => {
+    const result = UserContract.schema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects invalid status', () => {
+    const result = UserContract.schema.safeParse({ ...validFixture, status: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid tier', () => {
+    const result = UserContract.schema.safeParse({ ...validFixture, tier: 'INVALID_VALUE' });
+    expect(result.success).toBe(false);
+  });
+
+});
+
+describe('User state transitions', () => {
+  it('allows suspend from active → suspended', () => {
+    const transitions = UserContract.states!.transitions['active'];
+    expect(transitions['suspend']).toBe('suspended');
+  });
+
+  it('allows delete from active → deleted', () => {
+    const transitions = UserContract.states!.transitions['active'];
+    expect(transitions['delete']).toBe('deleted');
+  });
+
+  it('blocks create from active', () => {
+    const transitions = UserContract.states!.transitions['active'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from active', () => {
+    const transitions = UserContract.states!.transitions['active'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('blocks reactivate from active', () => {
+    const transitions = UserContract.states!.transitions['active'];
+    expect(transitions['reactivate']).toBeUndefined();
+  });
+
+  it('allows reactivate from suspended → active', () => {
+    const transitions = UserContract.states!.transitions['suspended'];
+    expect(transitions['reactivate']).toBe('active');
+  });
+
+  it('allows delete from suspended → deleted', () => {
+    const transitions = UserContract.states!.transitions['suspended'];
+    expect(transitions['delete']).toBe('deleted');
+  });
+
+  it('blocks create from suspended', () => {
+    const transitions = UserContract.states!.transitions['suspended'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from suspended', () => {
+    const transitions = UserContract.states!.transitions['suspended'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('blocks suspend from suspended', () => {
+    const transitions = UserContract.states!.transitions['suspended'];
+    expect(transitions['suspend']).toBeUndefined();
+  });
+
+  it('blocks create from deleted', () => {
+    const transitions = UserContract.states!.transitions['deleted'];
+    expect(transitions['create']).toBeUndefined();
+  });
+
+  it('blocks update from deleted', () => {
+    const transitions = UserContract.states!.transitions['deleted'];
+    expect(transitions['update']).toBeUndefined();
+  });
+
+  it('blocks suspend from deleted', () => {
+    const transitions = UserContract.states!.transitions['deleted'];
+    expect(transitions['suspend']).toBeUndefined();
+  });
+
+  it('blocks reactivate from deleted', () => {
+    const transitions = UserContract.states!.transitions['deleted'];
+    expect(transitions['reactivate']).toBeUndefined();
+  });
+
+  it('blocks delete from deleted', () => {
+    const transitions = UserContract.states!.transitions['deleted'];
+    expect(transitions['delete']).toBeUndefined();
+  });
+
+  it('starts in active state', () => {
+    expect(UserContract.states!.initial).toBe('active');
+  });
+});
+
+
+describe('User generated route handlers', () => {
+  function createMockDb(statements: string[]) {
+    return {
+      prepare(sql: string) {
+        statements.push(sql);
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return { id: '00000000-0000-0000-0000-000000000001' }; },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+  }
+
+  it('handles create through the generated route module', async () => {
+    const statements: string[] = [];
+    const app = new Hono<{ Bindings: { DB: ReturnType<typeof createMockDb> } }>();
+    app.route('/api/users', userRoutes);
+    const res = await app.request('/api/users/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+    email: 'test-email',
+    name: 'test-name',
+    tier: 'free'
+  }),
+    }, { DB: createMockDb(statements) });
+
+    expect(res.status).toBeLessThan(500);
+    expect(statements.some(sql => sql.includes('users'))).toBe(true);
+  });
+});"
+`;

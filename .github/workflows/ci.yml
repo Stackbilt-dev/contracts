@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # @stackbilt/cli (binary: charter). Pinned: the unscoped `charter` package
+      # on npm is unrelated, so never call plain `npx charter`.
+      CHARTER: pnpm --package=@stackbilt/cli@2.1.0 dlx charter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          # >= 22.13 so tests/sql-executes.test.ts runs against node:sqlite instead of skipping
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm tsc --noEmit
+
+      - name: Unit tests
+        run: pnpm test:run
+
+      - name: Generator determinism
+        # Fails if any generator output changed without an updated snapshot
+        # (Vitest never writes snapshots when CI=true).
+        run: pnpm vitest run tests/generator-determinism.test.ts
+
+      - name: Charter ADF drift
+        # CLAUDE.md and AGENTS.md are compiled from .ai/*.adf; fail if either drifted.
+        run: |
+          $CHARTER adf compile --target claude --check
+          $CHARTER adf compile --target agents --check
