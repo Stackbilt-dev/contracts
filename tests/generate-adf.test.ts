@@ -159,7 +159,7 @@ describe('generateADF — details', () => {
 
   it('renders an operation with an empty from as creating the entity', () => {
     const ops = items(parseAdf(generateADF(CcTaskContract).content), 'OPERATIONS');
-    expect(ops.find((l) => l.startsWith('create: '))).toMatch(/^create: creates in state pending;/);
+    expect(ops.find((l) => l.startsWith('create: '))).toMatch(/^create: declares creation in state pending;/);
     for (const line of ops) expect(line).not.toMatch(/moves\s+->/);
   });
 
@@ -212,7 +212,7 @@ describe('generateADF — details', () => {
     });
     const states = items(parseAdf(generateADF(contract).content), 'STATES');
     expect(states).toContain(
-      'mismatch: create creates in state live but initial is draft; generated routes follow the operation',
+      'mismatch: operation create declares creation in state live, but states.initial is draft',
     );
     expect(states).toContain(
       'mismatch: state map says draft: launch -> done, operation says live; generated routes follow the operation',
@@ -229,10 +229,65 @@ describe('generateADF — details', () => {
   });
 
   it('reports no mismatches for a consistent contract', () => {
-    for (const c of [RecipeContract, CcTaskContract]) {
-      const states = items(parseAdf(generateADF(c).content), 'STATES');
-      expect(states.filter((l) => l.startsWith('mismatch: ')), c.name).toEqual([]);
-    }
+    const states = items(parseAdf(generateADF(CcTaskContract).content), 'STATES');
+    expect(states.filter((l) => l.startsWith('mismatch: '))).toEqual([]);
+  });
+
+  it('flags map edges whose operation has no from/to transition (routes do not enforce them)', () => {
+    const recipe = items(parseAdf(generateADF(RecipeContract).content), 'STATES');
+    expect(recipe.filter((l) => l.startsWith('mismatch: '))).toEqual([
+      'mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route neither checks nor changes the state',
+    ]);
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      operations: {
+        ...base.operations,
+        tweak: { input: z.object({}), output: 'self' as const, transition: { writes: { title: 'x' } } },
+      },
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live', tweak: 'live' }, live: {} } },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain(
+      'mismatch: state map lists draft: tweak -> live, but operation tweak declares no from/to transition, so its route neither checks nor changes the state',
+    );
+  });
+
+  it('flags a map entry that deletes where the operation moves', () => {
+    const contract = defineContract({
+      ...minimal(),
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: null }, live: {} } },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain(
+      'mismatch: state map says draft: launch -> (deleted), operation says live; generated routes follow the operation',
+    );
+  });
+
+  it('lists a state reached only through an operation as terminal', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      schema: z.object({ id: z.string(), status: z.enum(['draft', 'live', 'done']) }),
+      operations: {
+        ...base.operations,
+        finish: { input: z.object({}), output: 'self' as const, transition: { from: 'live', to: 'done' } },
+      },
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live' }, live: {} } },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain('done: (terminal)');
+  });
+
+  it('reads enum values from the schema, so quotes in a value are handled', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      schema: z.object({ id: z.string(), status: z.enum(['draft', "it's live"]) }),
+      operations: {
+        create: base.operations.create,
+        launch: { input: z.object({}), output: 'self' as const, transition: { from: 'draft', to: "it's live" } },
+      },
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: "it's live" } } },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain("it's live: (terminal)");
   });
 
   it('accepts a terminal state left out of transitions when the field enum has it', () => {
@@ -241,10 +296,6 @@ describe('generateADF — details', () => {
       states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live' } } },
     });
     expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain('live: (terminal)');
-  });
-
-  it('accepts a hyphenated name', () => {
-    expect(generateADF(defineContract({ ...minimal(), name: 'Cc-Task' })).filename).toBe('cc-task.adf');
   });
 
   it('lists routes even when the base path is empty', () => {
@@ -357,8 +408,35 @@ describe('generateADF — rejects missing or invalid metadata', () => {
   });
 
   const cases: Array<[string, Record<string, unknown>, RegExp]> = [
-    ['missing name', { name: undefined }, /name must start with a letter/],
-    ['name with spaces', { name: 'My Widget' }, /name must start with a letter/],
+    ['missing name', { name: undefined }, /name must be an identifier/],
+    ['name with spaces', { name: 'My Widget' }, /name must be an identifier/],
+    ['hyphenated name, which generateRoutes cannot use', { name: 'Cc-Task', surfaces: {} }, /name must be an identifier/],
+    [
+      'unknown target when the state field is not an enum',
+      {
+        schema: z.object({ id: z.string(), status: z.string() }),
+        states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'liev' }, live: {} } },
+      },
+      /states.transitions.draft.launch targets unknown state "liev"/,
+    ],
+    [
+      'states.initial outside the state field enum',
+      { states: { field: 'status', initial: 'drafft', transitions: { drafft: { launch: 'live' }, live: {} } } },
+      /states.initial "drafft" is not a state/,
+    ],
+    [
+      'transition key outside the state field enum',
+      { states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live' }, live: {}, gone: {} } } },
+      /states.transitions key "gone" is not a value of the status enum/,
+    ],
+    [
+      'target smuggled in through a quote in an enum value',
+      {
+        schema: z.object({ id: z.string(), status: z.enum(['draft', 'live', "x', 'bogus"]) }),
+        states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live' }, live: { launch: 'bogus' } } },
+      },
+      /states.transitions.live.launch targets unknown state "bogus"/,
+    ],
     ['missing version', { version: undefined }, /version must be a non-empty string/],
     ['version with spaces', { version: '1 0' }, /version must be a non-empty string without spaces/],
     ['empty description', { description: '   ' }, /description must be a non-empty string/],

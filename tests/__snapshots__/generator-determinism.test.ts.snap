@@ -48,7 +48,7 @@ exports[`generator outputs are deterministic and pinned > CcTask > adf is stable
   - utility_json TEXT
 
 ⚙️ OPERATIONS:
-  - create: creates in state pending; returns the entity; emits cc_task.created
+  - create: declares creation in state pending; returns the entity; emits cc_task.created
   - claim: moves pending -> running; returns the entity; emits cc_task.claimed
   - complete: moves running -> completed; returns the entity; emits cc_task.completed
   - fail: moves running -> failed; returns the entity; emits cc_task.failed
@@ -536,7 +536,7 @@ exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is 
   - receipt_ref TEXT NOT NULL
 
 ⚙️ OPERATIONS:
-  - seal: creates in state sealed; returns the entity; emits cognitive_act.sealed
+  - seal: declares creation in state sealed; returns the entity; emits cognitive_act.sealed
   - score: moves sealed -> scored; returns the entity; emits cognitive_act.scored
 
 🔄 STATES:
@@ -3208,6 +3208,7 @@ exports[`generator outputs are deterministic and pinned > Recipe > adf is stable
   - draft: publish -> published, archive -> archived, delete -> (deleted)
   - published: archive -> archived
   - archived: (terminal)
+  - mismatch: state map lists draft: delete -> (deleted), but operation delete declares no from/to transition, so its route neither checks nor changes the state
 
 🔐 AUTHORITY [load-bearing]:
   - create: any authenticated caller

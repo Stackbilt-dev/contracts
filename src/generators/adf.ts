@@ -22,7 +22,7 @@ import type {
   ContractDefinition,
   ContractOperation,
 } from '../core/define.js';
-import { extractColumns, toSnakeCase } from '../introspect/zod-walker.js';
+import { extractColumns, extractEnums, toSnakeCase } from '../introspect/zod-walker.js';
 import type { ColumnDef } from '../introspect/zod-walker.js';
 import { columnDefinition, normalizeColumnOverrides } from './sql.js';
 
@@ -42,7 +42,7 @@ export interface ADFModule {
   manifestEntry: string;
 }
 
-const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
+const NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 const TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const AUTH_KINDS = new Set(['public', 'authenticated', 'owner', 'role']);
 
@@ -105,11 +105,10 @@ export function generateADF(contract: ContractDefinition): ADFModule {
   if (contract.states) {
     const { field, initial, transitions } = contract.states;
     const listed = new Set(Object.keys(transitions));
-    const unlistedTargets = unique(
-      Object.values(transitions).flatMap((ops) =>
-        Object.values(ops).filter((to): to is string => to !== null && !listed.has(to)),
-      ),
-    );
+    const unlistedTargets = unique([
+      ...Object.values(transitions).flatMap((ops) => Object.values(ops).filter((to): to is string => to !== null)),
+      ...Object.values(contract.operations).flatMap((op) => (op.transition?.to !== undefined ? [op.transition.to] : [])),
+    ]).filter((state) => !listed.has(state));
     sections.push(
       list('🔄 STATES', [
         `field: ${field}`,
@@ -173,7 +172,7 @@ function validate(contract: ContractDefinition): ColumnDef[] {
   const problems: string[] = [];
 
   if (typeof contract.name !== 'string' || !NAME_RE.test(contract.name)) {
-    problems.push('name must start with a letter and use only letters, digits, underscore and hyphen (it becomes the file name)');
+    problems.push('name must be an identifier (letters, digits, underscore; starting with a letter), as generateRoutes and generateSDK use it in TypeScript names');
   }
   if (typeof contract.version !== 'string' || !/^\S+$/.test(contract.version)) {
     problems.push(`version must be a non-empty string without spaces, got ${JSON.stringify(contract.version)}`);
@@ -231,18 +230,19 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     if (!transitions || typeof transitions !== 'object') {
       problems.push('states.transitions must be an object');
     } else {
-      // A terminal state may be left out of transitions; the field's enum
-      // values count as states too. Without an enum, any target is accepted.
-      const fieldColumn = columns.find((c) => c.name === toSnakeCase(String(field)));
-      const enumValues = enumValuesOf(fieldColumn);
-      const states = new Set([...Object.keys(transitions), ...(enumValues ?? [])]);
-      if (!enumValues) {
-        for (const ops of Object.values(transitions)) {
-          for (const to of Object.values(ops ?? {})) if (typeof to === 'string') states.add(to);
+      // The states are the state field's enum values when it is an enum (so a
+      // terminal state may be left out of transitions, and every key must be
+      // a value); otherwise exactly the keys of transitions.
+      const enumValues = columns.length > 0 ? extractEnums(contract.schema)[toSnakeCase(String(field))] : undefined;
+      const listed = Object.keys(transitions);
+      const states = new Set(enumValues ?? listed);
+      if (enumValues) {
+        for (const key of listed) {
+          if (!states.has(key)) problems.push(`states.transitions key "${key}" is not a value of the ${String(field)} enum`);
         }
       }
       if (typeof initial !== 'string' || !states.has(initial)) {
-        problems.push(`states.initial "${String(initial)}" is not a state in states.transitions`);
+        problems.push(`states.initial "${String(initial)}" is not a state`);
       }
       for (const [state, ops] of Object.entries(transitions)) {
         for (const [op, to] of Object.entries(ops ?? {})) {
@@ -285,16 +285,10 @@ function validate(contract: ContractDefinition): ColumnDef[] {
   return columns;
 }
 
-/** Values of an enum column, read from its CHECK (x IN ('a', 'b')) constraint. */
-function enumValuesOf(column: ColumnDef | undefined): string[] | null {
-  const check = column?.checkConstraint;
-  if (!check) return null;
-  return [...check.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
-}
-
 /**
- * Generated routes follow each operation's transition, not states.transitions,
- * so list every place the two disagree; an agent must not trust the map alone.
+ * toHonoRouter and generateRoutes guard state with each operation's
+ * transition and never read states.transitions, so list every place the two
+ * disagree; an agent must not trust the map alone.
  */
 function stateMismatches(contract: ContractDefinition): string[] {
   const states = contract.states;
@@ -307,7 +301,7 @@ function stateMismatches(contract: ContractDefinition): string[] {
     const from = Array.isArray(t.from) ? t.from : [t.from];
     if (from.length === 0) {
       if (t.to !== states.initial) {
-        out.push(`mismatch: ${name} creates in state ${t.to} but initial is ${states.initial}; ${note}`);
+        out.push(`mismatch: operation ${name} declares creation in state ${t.to}, but states.initial is ${states.initial}`);
       }
       continue;
     }
@@ -321,9 +315,14 @@ function stateMismatches(contract: ContractDefinition): string[] {
     }
   }
   for (const [state, ops] of Object.entries(states.transitions)) {
-    for (const opName of Object.keys(ops ?? {})) {
+    for (const [opName, to] of Object.entries(ops ?? {})) {
       const t = contract.operations[opName]?.transition;
-      if (!t || t.to === undefined) continue;
+      if (!t || t.to === undefined) {
+        out.push(
+          `mismatch: state map lists ${state}: ${opName} -> ${to ?? '(deleted)'}, but operation ${opName} declares no from/to transition, so its route neither checks nor changes the state`,
+        );
+        continue;
+      }
       const from = Array.isArray(t.from) ? t.from : [t.from];
       if (!from.includes(state)) {
         out.push(`mismatch: state map lists ${state}: ${opName}, but operation ${opName} does not allow it from ${state}; ${note}`);
@@ -407,8 +406,9 @@ function renderOperation(name: string, op: ContractOperation): string {
   if (t) {
     if (t.to !== undefined) {
       const from = Array.isArray(t.from) ? t.from : [t.from];
-      // `from: []` is how a contract marks the operation that creates the entity.
-      parts.push(from.length === 0 ? `creates in state ${t.to}` : `moves ${from.join(' | ')} -> ${t.to}`);
+      // `from: []` marks the creating operation. The create route inserts the input
+      // fields only, so the stored state is the column default, hence "declares".
+      parts.push(from.length === 0 ? `declares creation in state ${t.to}` : `moves ${from.join(' | ')} -> ${t.to}`);
     }
     const writes = Object.keys(t.writes ?? {});
     if (writes.length > 0) parts.push(`writes ${writes.join(', ')}`);
