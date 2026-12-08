@@ -199,6 +199,91 @@ describe('generateADF — details', () => {
     );
   });
 
+  it('reports where the state map and operation transitions disagree', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      schema: z.object({ id: z.string(), status: z.enum(['draft', 'live', 'done']) }),
+      operations: {
+        create: { input: z.object({}), output: 'self' as const, transition: { from: [], to: 'live' } },
+        launch: { input: z.object({}), output: 'self' as const, transition: { from: 'draft', to: 'live' } },
+      },
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'done' }, live: { launch: 'done' } } },
+    });
+    const states = items(parseAdf(generateADF(contract).content), 'STATES');
+    expect(states).toContain(
+      'mismatch: create creates in state live but initial is draft; generated routes follow the operation',
+    );
+    expect(states).toContain(
+      'mismatch: state map says draft: launch -> done, operation says live; generated routes follow the operation',
+    );
+    expect(states).toContain(
+      'mismatch: state map lists live: launch, but operation launch does not allow it from live; generated routes follow the operation',
+    );
+    expect(states).toContain('done: (terminal)');
+  });
+
+  it('flags the shipped MediaAsset self-transitions missing from its state map', () => {
+    const states = items(parseAdf(generateADF(MediaAssetContract).content), 'STATES');
+    expect(states.filter((l) => l.startsWith('mismatch: '))).toHaveLength(3);
+  });
+
+  it('reports no mismatches for a consistent contract', () => {
+    for (const c of [RecipeContract, CcTaskContract]) {
+      const states = items(parseAdf(generateADF(c).content), 'STATES');
+      expect(states.filter((l) => l.startsWith('mismatch: ')), c.name).toEqual([]);
+    }
+  });
+
+  it('accepts a terminal state left out of transitions when the field enum has it', () => {
+    const contract = defineContract({
+      ...minimal(),
+      states: { field: 'status', initial: 'draft', transitions: { draft: { launch: 'live' } } },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'STATES')).toContain('live: (terminal)');
+  });
+
+  it('accepts a hyphenated name', () => {
+    expect(generateADF(defineContract({ ...minimal(), name: 'Cc-Task' })).filename).toBe('cc-task.adf');
+  });
+
+  it('lists routes even when the base path is empty', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      surfaces: {
+        ...base.surfaces,
+        api: { basePath: '', routes: { create: { method: 'POST', path: '/' }, get: { method: 'GET', path: '/:id' } } },
+      },
+    });
+    expect(items(parseAdf(generateADF(contract).content), 'API')).toEqual(['create: POST /', 'get: GET /:id']);
+  });
+
+  it('says invariants are not enforced by the generated routes', () => {
+    expect(items(parseAdf(generateADF(RecipeContract).content), 'CONSTRAINTS')).toEqual([
+      'requires_ingredients: Published recipes must have at least one ingredient (applies to: publish; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)',
+    ]);
+  });
+
+  it('renders guarded transitions and writes-only operations', () => {
+    const base = minimal();
+    const contract = defineContract({
+      ...base,
+      operations: {
+        ...base.operations,
+        launch: {
+          input: z.object({}),
+          output: 'self' as const,
+          transition: { from: 'draft', to: 'live', guard: () => true },
+        },
+        rename: { input: z.object({}), output: 'self' as const, transition: { writes: { title: 'x' } } },
+      },
+    });
+    const ops = items(parseAdf(generateADF(contract).content), 'OPERATIONS');
+    expect(ops).toContain('launch: moves draft -> live; guarded; returns the entity');
+    expect(ops).toContain('rename: writes title; returns the entity');
+  });
+
   it('accepts a non-semver version and an empty base path', () => {
     const base = minimal();
     const contract = defineContract({
@@ -272,8 +357,8 @@ describe('generateADF — rejects missing or invalid metadata', () => {
   });
 
   const cases: Array<[string, Record<string, unknown>, RegExp]> = [
-    ['missing name', { name: undefined }, /name must be an identifier/],
-    ['name with spaces', { name: 'My Widget' }, /name must be an identifier/],
+    ['missing name', { name: undefined }, /name must start with a letter/],
+    ['name with spaces', { name: 'My Widget' }, /name must start with a letter/],
     ['missing version', { version: undefined }, /version must be a non-empty string/],
     ['version with spaces', { version: '1 0' }, /version must be a non-empty string without spaces/],
     ['empty description', { description: '   ' }, /description must be a non-empty string/],
@@ -304,6 +389,16 @@ describe('generateADF — rejects missing or invalid metadata', () => {
         },
       },
       /operations.launch.transition.to "gone" is not a state/,
+    ],
+    [
+      'operation transition from an unknown state',
+      {
+        operations: {
+          create: { input: z.object({}), output: 'self' },
+          launch: { input: z.object({}), output: 'self', transition: { from: 'ghost', to: 'live' } },
+        },
+      },
+      /operations.launch.transition.from "ghost" is not a state/,
     ],
     [
       'invariant without appliesTo',

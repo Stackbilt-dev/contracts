@@ -42,7 +42,7 @@ export interface ADFModule {
   manifestEntry: string;
 }
 
-const NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
+const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const AUTH_KINDS = new Set(['public', 'authenticated', 'owner', 'role']);
 
@@ -89,11 +89,11 @@ export function generateADF(contract: ContractDefinition): ADFModule {
   const overrides = normalizeColumnOverrides(contract.surfaces.db?.columnOverrides);
   sections.push(list('🧾 FIELDS', columns.map((c) => renderColumn(c, uniqueCols, overrides))));
 
-  if (basePath && routeNames.length > 0) {
+  if (routeNames.length > 0) {
     sections.push(
       list(
         '🌐 API',
-        Object.entries(routes).map(([name, r]) => `${name}: ${r.method.toUpperCase()} ${joinPath(basePath, r.path)}`),
+        Object.entries(routes).map(([name, r]) => `${name}: ${r.method.toUpperCase()} ${joinPath(basePath ?? '', r.path)}`),
       ),
     );
   }
@@ -104,6 +104,12 @@ export function generateADF(contract: ContractDefinition): ADFModule {
 
   if (contract.states) {
     const { field, initial, transitions } = contract.states;
+    const listed = new Set(Object.keys(transitions));
+    const unlistedTargets = unique(
+      Object.values(transitions).flatMap((ops) =>
+        Object.values(ops).filter((to): to is string => to !== null && !listed.has(to)),
+      ),
+    );
     sections.push(
       list('🔄 STATES', [
         `field: ${field}`,
@@ -112,6 +118,8 @@ export function generateADF(contract: ContractDefinition): ADFModule {
           const moves = Object.entries(ops).map(([op, to]) => `${op} -> ${to ?? '(deleted)'}`);
           return `${state}: ${moves.length > 0 ? moves.join(', ') : '(terminal)'}`;
         }),
+        ...unlistedTargets.map((state) => `${state}: (terminal)`),
+        ...stateMismatches(contract),
       ]),
     );
   }
@@ -141,7 +149,11 @@ export function generateADF(contract: ContractDefinition): ADFModule {
     sections.push(
       list(
         '⚠️ CONSTRAINTS [load-bearing]',
-        invariants.map((inv) => `${inv.name}: ${inv.description} (applies to: ${inv.appliesTo.join(', ')})`),
+        invariants.map(
+          (inv) =>
+            `${inv.name}: ${inv.description} (applies to: ${inv.appliesTo.join(', ')}; ` +
+            'not checked by toHonoRouter or generateRoutes, so the handler must enforce it)',
+        ),
       ),
     );
   }
@@ -161,7 +173,7 @@ function validate(contract: ContractDefinition): ColumnDef[] {
   const problems: string[] = [];
 
   if (typeof contract.name !== 'string' || !NAME_RE.test(contract.name)) {
-    problems.push('name must be an identifier (letters, digits, underscore; starting with a letter)');
+    problems.push('name must start with a letter and use only letters, digits, underscore and hyphen (it becomes the file name)');
   }
   if (typeof contract.version !== 'string' || !/^\S+$/.test(contract.version)) {
     problems.push(`version must be a non-empty string without spaces, got ${JSON.stringify(contract.version)}`);
@@ -219,7 +231,16 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     if (!transitions || typeof transitions !== 'object') {
       problems.push('states.transitions must be an object');
     } else {
-      const states = new Set(Object.keys(transitions));
+      // A terminal state may be left out of transitions; the field's enum
+      // values count as states too. Without an enum, any target is accepted.
+      const fieldColumn = columns.find((c) => c.name === toSnakeCase(String(field)));
+      const enumValues = enumValuesOf(fieldColumn);
+      const states = new Set([...Object.keys(transitions), ...(enumValues ?? [])]);
+      if (!enumValues) {
+        for (const ops of Object.values(transitions)) {
+          for (const to of Object.values(ops ?? {})) if (typeof to === 'string') states.add(to);
+        }
+      }
       if (typeof initial !== 'string' || !states.has(initial)) {
         problems.push(`states.initial "${String(initial)}" is not a state in states.transitions`);
       }
@@ -262,6 +283,54 @@ function validate(contract: ContractDefinition): ColumnDef[] {
     throw new Error(`generateADF(${label}): invalid contract:\n- ${problems.join('\n- ')}`);
   }
   return columns;
+}
+
+/** Values of an enum column, read from its CHECK (x IN ('a', 'b')) constraint. */
+function enumValuesOf(column: ColumnDef | undefined): string[] | null {
+  const check = column?.checkConstraint;
+  if (!check) return null;
+  return [...check.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
+}
+
+/**
+ * Generated routes follow each operation's transition, not states.transitions,
+ * so list every place the two disagree; an agent must not trust the map alone.
+ */
+function stateMismatches(contract: ContractDefinition): string[] {
+  const states = contract.states;
+  if (!states) return [];
+  const out: string[] = [];
+  const note = 'generated routes follow the operation';
+  for (const [name, op] of Object.entries(contract.operations)) {
+    const t = op.transition;
+    if (!t || t.to === undefined) continue;
+    const from = Array.isArray(t.from) ? t.from : [t.from];
+    if (from.length === 0) {
+      if (t.to !== states.initial) {
+        out.push(`mismatch: ${name} creates in state ${t.to} but initial is ${states.initial}; ${note}`);
+      }
+      continue;
+    }
+    for (const f of from) {
+      const mapped = states.transitions[f]?.[name];
+      if (mapped === undefined) {
+        out.push(`mismatch: operation ${name} allows ${f} -> ${t.to}, the state map lists no ${name} from ${f}; ${note}`);
+      } else if (mapped !== t.to) {
+        out.push(`mismatch: state map says ${f}: ${name} -> ${mapped ?? '(deleted)'}, operation says ${t.to}; ${note}`);
+      }
+    }
+  }
+  for (const [state, ops] of Object.entries(states.transitions)) {
+    for (const opName of Object.keys(ops ?? {})) {
+      const t = contract.operations[opName]?.transition;
+      if (!t || t.to === undefined) continue;
+      const from = Array.isArray(t.from) ? t.from : [t.from];
+      if (!from.includes(state)) {
+        out.push(`mismatch: state map lists ${state}: ${opName}, but operation ${opName} does not allow it from ${state}; ${note}`);
+      }
+    }
+  }
+  return out;
 }
 
 function authRuleProblems(name: string, rule: unknown): string[] {
@@ -310,7 +379,7 @@ function triggerTokens(values: string[]): string[] {
 }
 
 function joinPath(basePath: string, path: string): string {
-  if (!path || path === '/') return basePath;
+  if (!path || path === '/') return basePath || '/';
   return `${basePath.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 

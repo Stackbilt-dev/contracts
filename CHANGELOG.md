@@ -6,12 +6,12 @@
 
 - **`generateADF(contract)`** and the **`ADFModule`** type (`src/generators/adf.ts`, also exported from `@stackbilt/contracts/generators`). It renders a contract as a Charter ADF on-demand context module, so an AI agent loads an entity's context only when a task mentions it. The module covers:
   - fields exactly as `generateSQL` defines them, including `UNIQUE` and `columnOverrides` defaults; references are marked informational, since no `FOREIGN KEY` is emitted;
-  - API routes, operations (transitions, creation state, guarded writes, emitted events) and the state machine;
+  - API routes (also when `basePath` is empty), operations (transitions, creation state, guarded writes, emitted events) and the state machine. Generated routes follow each operation's `transition`, not `states.transitions`, so every disagreement between the two is listed as a `mismatch:` line (the shipped `MediaAssetContract` has three);
   - authority (load-bearing). `toHonoRouter` and `generateRoutes` apply rules by route name only, so a route with no rule is called out as mounted without an auth check, and a rule whose name is not a route is marked as declared only;
-  - invariants (load-bearing).
+  - invariants (load-bearing), each noting that the generated routes do not check it.
 
   It returns the module `content`, a suggested `filename`, trigger keywords and the ready-to-paste `manifestEntry` for `.ai/manifest.adf`. Triggers contain only letters and digits, because Charter strips other characters from a task's words before matching. It is a pure function with deterministic output and no dependency on Charter.
-- **Validation before rendering:** `generateADF` checks the contract first and throws one `Error` listing every problem it finds: a non-identifier `name`, an empty `version` or `description`, a schema with no fields, malformed authority rules, a state machine whose field, initial state, transitions or transition targets don't match the schema, its states and its operations, and invariants without `appliesTo` or naming unknown operations. Contracts that `defineContract` and `extend` accept, such as a non-semver version, an empty base path, or inherited authority for a dropped route, are rendered rather than rejected.
+- **Validation before rendering:** `generateADF` checks the contract first and throws one `Error` listing every problem it finds: a `name` that cannot be a file name, an empty `version` or `description`, a schema with no fields, malformed authority rules, a state machine whose field, initial state, transitions or transition targets don't match the schema, its states (including the state field's enum values) and its operations, and invariants without `appliesTo` or naming unknown operations. It renders rather than rejects a non-semver version, a hyphenated name, an empty base path, a terminal state left out of `states.transitions`, inherited authority for a route an `extend()` dropped, and a state map that disagrees with the operations.
 
 ### Changed
 
@@ -19,7 +19,7 @@
 
 ### Tests
 
-- New `tests/generate-adf.test.ts` (75 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts and 20 kinds of invalid metadata.
+- New `tests/generate-adf.test.ts` (84 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 21 kinds of invalid metadata.
 - `tests/generator-determinism.test.ts` now snapshots `generateADF` output for the 6 shipped contracts (6 new snapshots, none of the existing ones changed).
 
 ### Build

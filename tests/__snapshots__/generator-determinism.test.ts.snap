@@ -550,7 +550,7 @@ exports[`generator outputs are deterministic and pinned > CognitiveAct > adf is 
   - score: role system (declared only: no route has this name, so toHonoRouter and generateRoutes do not enforce it)
 
 ⚠️ CONSTRAINTS [load-bearing]:
-  - scored_requires_metric_score: A scored act must have a non-null metric_score (applies to: score)
+  - scored_requires_metric_score: A scored act must have a non-null metric_score (applies to: score; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
 "
 `;
 
@@ -825,8 +825,8 @@ exports[`generator outputs are deterministic and pinned > Entitlement > adf is s
   - resetToPreview: role admin
 
 ⚠️ CONSTRAINTS [load-bearing]:
-  - full_requires_credential_and_grant_time: Full access must be backed by a credentialRef and grantedAt timestamp (applies to: verifyCredential, resetToPreview)
-  - revoked_requires_reason: Revoked access must include a reason (applies to: revoke)
+  - full_requires_credential_and_grant_time: Full access must be backed by a credentialRef and grantedAt timestamp (applies to: verifyCredential, resetToPreview; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
+  - revoked_requires_reason: Revoked access must include a reason (applies to: revoke; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
 "
 `;
 
@@ -1828,6 +1828,9 @@ exports[`generator outputs are deterministic and pinned > MediaAsset > adf is st
   - normalized: publishAvailable -> available, deprecate -> deprecated
   - available: deprecate -> deprecated
   - deprecated: (terminal)
+  - mismatch: operation capturePrompt allows prompt_captured -> prompt_captured, the state map lists no capturePrompt from prompt_captured; generated routes follow the operation
+  - mismatch: operation attachGeneratedFile allows generated -> generated, the state map lists no attachGeneratedFile from generated; generated routes follow the operation
+  - mismatch: operation attachNormalizedFile allows normalized -> normalized, the state map lists no attachNormalizedFile from normalized; generated routes follow the operation
 
 🔐 AUTHORITY [load-bearing]:
   - registerDraft: role content_ops or admin
@@ -1839,7 +1842,7 @@ exports[`generator outputs are deterministic and pinned > MediaAsset > adf is st
   - deprecate: role content_ops or admin
 
 ⚠️ CONSTRAINTS [load-bearing]:
-  - available_requires_normalized_path_and_metadata: Available asset must have normalized path and complete provider metadata (applies to: publishAvailable)
+  - available_requires_normalized_path_and_metadata: Available asset must have normalized path and complete provider metadata (applies to: publishAvailable; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
 "
 `;
 
@@ -3216,7 +3219,7 @@ exports[`generator outputs are deterministic and pinned > Recipe > adf is stable
   - delete: owner only (field userId)
 
 ⚠️ CONSTRAINTS [load-bearing]:
-  - requires_ingredients: Published recipes must have at least one ingredient (applies to: publish)
+  - requires_ingredients: Published recipes must have at least one ingredient (applies to: publish; not checked by toHonoRouter or generateRoutes, so the handler must enforce it)
 "
 `;
 

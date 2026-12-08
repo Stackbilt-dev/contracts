@@ -283,13 +283,15 @@ console.log(mod.manifestEntry);
 
 **Output includes:**
 - Fields exactly as `generateSQL` defines them (type, `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, defaults including `columnOverrides`), their `CHECK` constraints, and references, marked informational because `generateSQL` emits no `FOREIGN KEY`
-- API routes with full paths
+- API routes with full paths (also when `basePath` is empty)
 - Operations with transitions, guarded writes and emitted events
-- The state machine, including terminal states
+- The state machine, including terminal states. Generated routes follow each operation's `transition`, not `states.transitions`, so every place the two disagree is listed as a `mismatch:` line
 - Authority rules, marked load-bearing. `toHonoRouter` and `generateRoutes` apply rules by route name only, so the module calls out a route with no rule (mounted without an auth check) and a rule whose name is not a route (declared only, not enforced by this package).
-- Invariants as load-bearing constraints
+- Invariants as load-bearing constraints, each noting that the generated routes do not check it, so the handler must
 
-Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: an empty `version` or `description`, a schema with no fields, a malformed authority rule (unknown kind, `owner` without `ownerField`, `role` without roles), a state machine whose field, initial state, transitions or targets don't match the schema, its states and its operations, and invariants without `appliesTo` or naming unknown operations.
+Throws an `Error` that lists every problem when the contract's metadata is missing or inconsistent. Examples: a `name` that cannot be a file name, an empty `version` or `description`, a schema with no fields, a malformed authority rule (unknown kind, `owner` without `ownerField`, `role` without roles), a state machine whose field, initial state, transitions or targets don't match the schema, its states (including the state field's enum values) and its operations, and invariants without `appliesTo` or naming unknown operations.
+
+Triggers cover task text. Charter releases after 2.1.0 can also route by changed file paths (`--files`); a contract file name such as `cc-task.contract.ts` does not produce these triggers, so name the entity in the task or add path triggers to the manifest entry by hand.
 
 ## Introspection
 
