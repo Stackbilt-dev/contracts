@@ -3,21 +3,24 @@ import {
   AttestationEnvelopeSchema,
   canonicalPayload,
   toAuditChainWriteOptions,
+  type AuditChainWriteOptions,
+  type ToAuditChainOptions,
 } from '../src/index.js';
 
 const envelope = {
   envelopeId: '123e4567-e89b-12d3-a456-426614174000',
   traceId: 'trace-abc',
   tenantId: 'tenant-1',
-  ticketRef: 'github:Stackbilt-dev/aegis#42',
+  ticketRef: 'example:task-42',
   agentId: 'agent-7',
-  model: 'claude-sonnet-5',
-  provider: 'anthropic',
+  model: 'example-model',
+  provider: 'example-provider',
   inputTokens: 100,
   outputTokens: 50,
   costUsd: 0.01,
   result: { ok: true },
   sealedAt: '2026-07-08T00:00:00.000Z',
+  hmac: 'a'.repeat(64),
 };
 
 describe('AttestationEnvelope', () => {
@@ -26,9 +29,13 @@ describe('AttestationEnvelope', () => {
     expect(result.success).toBe(true);
   });
 
-  it('produces a deterministic canonical payload', () => {
+  it('rejects a malformed signature field', () => {
+    expect(AttestationEnvelopeSchema.safeParse({ ...envelope, hmac: 'invalid' }).success).toBe(false);
+  });
+
+  it('serializes the canonical fields in a fixed order', () => {
     const payload = canonicalPayload(envelope);
-    expect(JSON.parse(payload)).toEqual({
+    expect(payload).toBe(JSON.stringify({
       envelopeId: envelope.envelopeId,
       traceId: envelope.traceId,
       tenantId: envelope.tenantId,
@@ -38,7 +45,7 @@ describe('AttestationEnvelope', () => {
       provider: envelope.provider,
       costUsd: envelope.costUsd,
       sealedAt: envelope.sealedAt,
-    });
+    }));
   });
 
   describe('toAuditChainWriteOptions', () => {
@@ -58,37 +65,42 @@ describe('AttestationEnvelope', () => {
     });
 
     it('lets the caller override namespace, event_type, and actor', () => {
-      const opts = toAuditChainWriteOptions(envelope, {
+      const overrides: ToAuditChainOptions = {
         namespace: 'content:draft-9',
         eventType: 'evidence.validation.completed',
-        actor: 'system:evidence-engine',
-      });
+        actor: 'example-actor',
+      };
+      const opts: AuditChainWriteOptions = toAuditChainWriteOptions(envelope, overrides);
 
       expect(opts.namespace).toBe('content:draft-9');
       expect(opts.event_type).toBe('evidence.validation.completed');
-      expect(opts.actor).toBe('system:evidence-engine');
+      expect(opts.actor).toBe('example-actor');
     });
 
-    it('carries the full envelope as the record payload without mutation', () => {
-      const opts = toAuditChainWriteOptions(envelope);
-
-      expect(opts.payload).toEqual(envelope);
-      expect(opts.payload).not.toBe(envelope);
+    it('copies the full envelope at the top level and preserves nested data and hmac', () => {
+      const input = Object.freeze({ ...envelope });
+      const { payload } = toAuditChainWriteOptions(input);
+      expect(payload).not.toBe(input);
+      expect(payload.result).toBe(input.result);
+      expect(payload).toStrictEqual(envelope);
+      expect(AttestationEnvelopeSchema.parse(payload)).toStrictEqual(envelope);
     });
 
-    it('produces a payload that round-trips back through the envelope schema', () => {
-      const opts = toAuditChainWriteOptions(envelope);
-      const reparsed = AttestationEnvelopeSchema.safeParse(opts.payload);
-
-      expect(reparsed.success).toBe(true);
-    });
-
-    it('matches the shape of audit-chain writeRecord() options (minus bindings + chainHead)', () => {
-      const opts = toAuditChainWriteOptions(envelope);
-
-      expect(Object.keys(opts).sort()).toEqual(
-        ['actor', 'event_type', 'namespace', 'payload'].sort(),
-      );
+    it('maps only eventType and keeps unrecognized overrides out of record fields', () => {
+      const overrides = {
+        eventType: 'example.completed',
+        event_type: 'ignored',
+        actorId: 'ignored',
+        namespacePrefix: 'ignored',
+        chainHead: 'ignored',
+        payload: { other: true },
+      };
+      expect(toAuditChainWriteOptions(envelope, overrides)).toStrictEqual({
+        namespace: 'tenant:tenant-1',
+        event_type: 'example.completed',
+        actor: 'agent-7',
+        payload: envelope,
+      });
     });
   });
 });
