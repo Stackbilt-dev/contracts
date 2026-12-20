@@ -15,6 +15,7 @@
 
 import type { ContractDefinition, DbSurface } from '../core/define.js';
 import { extractColumns, toSnakeCase } from '../introspect/zod-walker.js';
+import type { ColumnDef } from '../introspect/zod-walker.js';
 
 /**
  * columnOverrides keys are written against the contract's schema field
@@ -259,30 +260,7 @@ export function generateSQL(
   const constraints: string[] = [];
 
   for (const col of columns) {
-    let def = `  ${col.name} ${col.sqlType}`;
-
-    if (col.isPrimaryKey) {
-      def += ' PRIMARY KEY';
-    }
-
-    if (!col.nullable && !col.isPrimaryKey) {
-      def += ' NOT NULL';
-    }
-
-    if (uniqueCols.has(col.name)) {
-      def += ' UNIQUE';
-    }
-
-    // SQL-expression override takes priority over Zod default
-    const override = colOverrides[col.name];
-    if (override?.default) {
-      def += ` DEFAULT ${override.default}`;
-    } else if (col.defaultValue !== null) {
-      const val = formatDefault(col.defaultValue, col.sqlType);
-      def += ` DEFAULT ${val}`;
-    }
-
-    colDefs.push(def);
+    colDefs.push(`  ${columnDefinition(col, uniqueCols, colOverrides)}`);
 
     // CHECK constraint for enums
     if (col.checkConstraint) {
@@ -359,6 +337,46 @@ function wrappedInParens(expr: string): boolean {
   }
   return false;
 }
+
+/**
+ * One column's definition exactly as generateSQL writes it inside
+ * CREATE TABLE (without indentation, trailing comma or CHECK constraint).
+ * Shared with generateADF so the two never disagree. Module-internal: not
+ * re-exported from the package.
+ */
+export function columnDefinition(
+  col: ColumnDef,
+  uniqueCols: ReadonlySet<string>,
+  colOverrides: Record<string, { default?: string }>,
+): string {
+  let def = `${col.name} ${col.sqlType}`;
+
+  if (col.isPrimaryKey) {
+    def += ' PRIMARY KEY';
+  }
+
+  if (!col.nullable && !col.isPrimaryKey) {
+    def += ' NOT NULL';
+  }
+
+  if (uniqueCols.has(col.name)) {
+    def += ' UNIQUE';
+  }
+
+  // SQL-expression override takes priority over Zod default
+  const override = colOverrides[col.name];
+  if (override?.default) {
+    def += ` DEFAULT ${override.default}`;
+  } else if (col.defaultValue !== null) {
+    const val = formatDefault(col.defaultValue, col.sqlType);
+    def += ` DEFAULT ${val}`;
+  }
+
+  return def;
+}
+
+/** Module-internal, shared with generateADF; see columnDefinition. */
+export { normalizeColumnOverrides };
 
 function formatDefault(value: string, sqlType: string): string {
   // Zod booleans map to INTEGER (SQLite has no native BOOLEAN type); the

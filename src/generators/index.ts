@@ -17,3 +17,6 @@ export { generateApiTypes } from './api-types.js';
 export type { ApiTypesGeneratorOptions } from './api-types.js';
 
 export { toApiShape, toDbShape } from './api-shape.js';
+
+export { generateADF } from './adf.js';
+export type { ADFModule } from './adf.js';

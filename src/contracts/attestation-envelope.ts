@@ -3,21 +3,8 @@ import { z } from 'zod';
 /**
  * AttestationEnvelope — result + provenance binding sealed for later verification.
  *
- * An unnamed primitive appearing across ≥4 Stackbilt systems with no shared
- * sealing layer. The wire-frozen name 'GraderRun' in evals is evidence it's
- * already a de facto format without a spec.
- *
- * Instances: stackd (HMAC-SHA256 receipts bound to ticket/model/cost),
- * audit-chain (tamper-evident hash chains), reading-envelope contract
- * (trace_id + tenant_id binding to prevent cross-tenant inference),
- * evals GraderRun receipts.
- *
- * This schema is the sealed-payload shape, not audit-chain's own
- * `AuditRecord` shape — the two are different layers (see
- * `toAuditChainWriteOptions()` below for the bridge).
- *
- * Goal: let audit-chain become the canonical sealing layer under stackd
- * receipts and dispatch traces (Stackproof product primitive).
+ * `toAuditChainWriteOptions()` places the envelope in the payload of an
+ * audit-chain record. The caller manages the chain and its storage.
  */
 
 export const AttestationEnvelopeSchema = z.object({
@@ -26,7 +13,7 @@ export const AttestationEnvelopeSchema = z.object({
   traceId: z.string().min(1),
   /** Tenant or org context — prevents cross-tenant inference collisions. */
   tenantId: z.string().min(1),
-  /** Originating work item, e.g. 'github:org/repo#123' or 'cc_task:uuid'. */
+  /** Originating work item, e.g. 'example:task-42'. */
   ticketRef: z.string().optional(),
   agentId: z.string().optional(),
   model: z.string().optional(),
@@ -37,7 +24,7 @@ export const AttestationEnvelopeSchema = z.object({
   /** The sealed payload — opaque at this layer. */
   result: z.unknown(),
   sealedAt: z.string().datetime(),
-  /** HMAC-SHA256 hex over canonical fields, if locally signed (e.g. by stackd). */
+  /** HMAC-SHA256 hex over canonical fields, if locally signed. */
   hmac: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 export type AttestationEnvelope = z.infer<typeof AttestationEnvelopeSchema>;
@@ -58,11 +45,8 @@ export function canonicalPayload(e: AttestationEnvelope): string {
 }
 
 /**
- * `@stackbilt/audit-chain`'s `writeRecord()` options, minus the `bindings`
- * and `chainHead` arguments a caller supplies separately. Duplicated here
- * (not imported) to keep this package dependency-free — see
- * `@stackbilt/audit-chain`'s `AuditRecord` / `writeRecord()` for the source
- * of truth on this shape.
+ * Mirrors the second parameter of `writeRecord()` in `@stackbilt/audit-chain`
+ * 0.1.3, omitting the caller's `chainHead`.
  */
 export interface AuditChainWriteOptions {
   namespace: string;
@@ -72,36 +56,32 @@ export interface AuditChainWriteOptions {
   metadata?: Record<string, unknown>;
 }
 
+/** Only own properties of the options object override the defaults. */
 export interface ToAuditChainOptions {
   /** audit-chain namespace for this envelope's chain. Defaults to `tenant:{tenantId}`. */
   namespace?: string;
   /** audit-chain event_type. Defaults to `'attestation.sealed'`. */
   eventType?: string;
-  /** audit-chain actor. Defaults to `envelope.agentId`, falling back to `'system'`. */
+  /** Defaults to the envelope's own `agentId`, falling back to `'system'`. */
   actor?: string;
 }
 
 /**
- * Bridge an `AttestationEnvelope` into `@stackbilt/audit-chain`'s
- * `writeRecord()` options.
- *
- * `AttestationEnvelope` and audit-chain's `AuditRecord` are different
- * layers, not the same shape: the envelope is the sealed unit of work
- * (result + provenance — traceId, tenantId, model, cost, hmac), while
- * `AuditRecord` is the generic hash-chained log entry that wraps *any*
- * event. This function makes the envelope the record's `payload` and
- * derives sensible defaults for the chain-identity fields (`namespace`,
- * `actor`) that the envelope has no equivalent for — it does not attempt
- * to unify the two field vocabularies into one flat schema.
+ * Prepare a shallow copy of an envelope as the audit record's payload.
+ * Callers are responsible for validating input and verifying any signature.
+ * Pass the result to `writeRecord(bindings, { ...options, chainHead })`.
  */
 export function toAuditChainWriteOptions(
   envelope: AttestationEnvelope,
   options: ToAuditChainOptions = {},
 ): AuditChainWriteOptions {
+  const override = (key: keyof ToAuditChainOptions) =>
+    Object.hasOwn(options, key) ? options[key] : undefined;
+  const agentId = Object.hasOwn(envelope, 'agentId') ? envelope.agentId : undefined;
   return {
-    namespace: options.namespace ?? `tenant:${envelope.tenantId}`,
-    event_type: options.eventType ?? 'attestation.sealed',
-    actor: options.actor ?? envelope.agentId ?? 'system',
+    namespace: override('namespace') ?? `tenant:${envelope.tenantId}`,
+    event_type: override('eventType') ?? 'attestation.sealed',
+    actor: override('actor') ?? agentId ?? 'system',
     payload: { ...envelope },
   };
 }

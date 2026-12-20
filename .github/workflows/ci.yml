@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # @stackbilt/cli (binary: charter). Pinned: the unscoped `charter` package
+      # on npm is unrelated, so never call plain `npx charter`. dlx resolves the
+      # CLI's own dependencies without a lockfile; the job has no secrets and no
+      # persisted token, which bounds what that code can reach.
+      CHARTER: pnpm --package=@stackbilt/cli@2.1.0 dlx charter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 10.34.9
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          # >= 22.13 so tests/sql-executes.test.ts runs against node:sqlite instead of skipping
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm tsc --noEmit
+
+      - name: Unit tests
+        run: pnpm test:run
+
+      - name: Generator determinism
+        # Also part of the unit tests above; repeated as its own step so a
+        # generator-output change shows up by name. Fails if any output changed
+        # without an updated snapshot (Vitest never writes snapshots when CI=true).
+        run: pnpm vitest run tests/generator-determinism.test.ts
+
+      - name: Charter ADF drift
+        # CLAUDE.md and AGENTS.md are compiled from .ai/*.adf; fail if either drifted.
+        run: |
+          $CHARTER adf compile --target claude --check
+          $CHARTER adf compile --target agents --check

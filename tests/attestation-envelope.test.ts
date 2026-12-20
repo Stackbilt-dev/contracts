@@ -64,6 +64,20 @@ describe('AttestationEnvelope', () => {
       expect(opts.actor).toBe('system');
     });
 
+    it('ignores inherited overrides and inherited agent IDs', () => {
+      const { agentId: _agentId, ...withoutAgent } = envelope;
+      const input = { __proto__: { agentId: 'inherited' }, ...withoutAgent };
+      const overrides = {
+        __proto__: { namespace: 'other', actor: 'other', eventType: 'other' },
+      };
+      expect(toAuditChainWriteOptions(input, overrides as ToAuditChainOptions)).toStrictEqual({
+        namespace: 'tenant:tenant-1',
+        event_type: 'attestation.sealed',
+        actor: 'system',
+        payload: withoutAgent,
+      });
+    });
+
     it('lets the caller override namespace, event_type, and actor', () => {
       const overrides: ToAuditChainOptions = {
         namespace: 'content:draft-9',
@@ -101,6 +115,9 @@ describe('AttestationEnvelope', () => {
         actor: 'agent-7',
         payload: envelope,
       });
+      const { eventType: _eventType, ...aliases } = overrides;
+      expect(toAuditChainWriteOptions(envelope, aliases as ToAuditChainOptions).event_type)
+        .toBe('attestation.sealed');
     });
   });
 });

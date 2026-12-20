@@ -1,0 +1,4 @@
+# Charter compares compiled vendor files byte for byte; keep them LF on every OS.
+CLAUDE.md text eol=lf
+AGENTS.md text eol=lf
+.ai/*.adf text eol=lf

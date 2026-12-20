@@ -1,18 +1,51 @@
 # Changelog
 
-## 0.15.0 - 2026-12-07
+## 0.17.0 - 2026-12-20
 
 ### New Exports
 
-- **`toAuditChainWriteOptions(envelope, options?)`** (`src/contracts/attestation-envelope.ts`) builds the options for `@stackbilt/audit-chain`'s `writeRecord()` from an `AttestationEnvelope`. The envelope and audit-chain's `AuditRecord` are different layers with different fields, so the function does not merge them: the whole envelope becomes the record's `payload`. `namespace` defaults to `tenant:{tenantId}`, `event_type` to `'attestation.sealed'`, and `actor` to the envelope's `agentId`, or `'system'` when there is none; each can be overridden. The caller still supplies `chainHead` and the bindings. The `AuditChainWriteOptions` and `ToAuditChainOptions` types are exported with it. `AuditChainWriteOptions` copies audit-chain's option shape (checked against `@stackbilt/audit-chain` 0.1.3) instead of importing it, so this package takes no new dependency.
+- **`toAuditChainWriteOptions(envelope, options?)`** builds options for `@stackbilt/audit-chain`'s `writeRecord()`. The payload is a shallow copy of the envelope. The default namespace is `tenant:{tenantId}`, the event type is `attestation.sealed`, and the actor is `agentId` or `system` if absent. Override these fields with `namespace`, `eventType` and `actor`. The helper ignores inherited overrides and inherited `agentId` values.
+- **`ToAuditChainOptions`** describes the overrides. **`AuditChainWriteOptions`** matches the second parameter of `writeRecord()` in `@stackbilt/audit-chain` 0.1.3 with `chainHead` omitted. The caller adds `chainHead` and supplies the bindings. This package adds no dependency on audit-chain.
 
-### Fixed
+## 0.16.0 - 2026-12-07
 
-- The `AttestationEnvelope` module comment no longer suggests that the envelope is audit-chain's record shape. It now says the two are separate layers and points to `toAuditChainWriteOptions()` as the bridge.
+### New Exports
+
+- **`generateADF(contract)`** and the **`ADFModule`** type (`src/generators/adf.ts`, also exported from `@stackbilt/contracts/generators`). It renders a contract as a Charter ADF on-demand context module, so an AI agent loads an entity's context only when a task mentions it. The module covers:
+  - fields exactly as `generateSQL` defines them, including `UNIQUE` and `columnOverrides` defaults; references are marked informational, since no `FOREIGN KEY` is emitted;
+  - API routes (also when `basePath` is empty), operations (transitions, declared creation state with a warning when a creating operation is mounted as a route, which the routers cannot create through, guarded writes, emitted events) and the state machine. `toHonoRouter` and `generateRoutes` guard state with each operation's `transition` and never read `states.transitions`, so every disagreement between the two is listed as a `mismatch:` line, including map edges for operations with no from/to transition (the shipped `MediaAssetContract` has three mismatches, `RecipeContract` one);
+  - authority (load-bearing). `toHonoRouter` and `generateRoutes` apply rules by route name only, so a route with no rule is called out as mounted without an auth check, and a rule whose name is not a route is marked as declared only;
+  - invariants (load-bearing), each noting that the generated routes do not check it.
+
+  It returns the module `content`, a suggested `filename`, trigger keywords and the ready-to-paste `manifestEntry` for `.ai/manifest.adf`. Triggers contain only letters and digits, because Charter strips other characters from a task's words before matching. It is a pure function with deterministic output and no dependency on Charter.
+- **Validation before rendering:** `generateADF` checks the contract first and throws one `Error` listing every problem it finds: a `name` that is not an identifier, an empty `version` or `description`, a schema with no fields, malformed authority rules, a state machine whose field, initial state, transitions or transition targets don't match the schema, its states (the state field's enum values when it is an enum, otherwise the keys of `states.transitions`) and its operations, and invariants without `appliesTo` or naming unknown operations. It renders rather than rejects a non-semver version, an empty base path, a terminal enum state left out of `states.transitions`, inherited authority for a route an `extend()` dropped, and a state map that disagrees with the operations.
+
+### Changed
+
+- `generateSQL` now builds each column definition with a module-internal helper that `generateADF` shares. Its output is unchanged: all existing generator snapshots match.
 
 ### Tests
 
-- New `tests/attestation-envelope.test.ts` (8 tests) covers schema validation, `canonicalPayload`, the default and overridden audit-chain fields, the `'system'` actor fallback, that the returned payload is a copy (top level only) that parses back as an envelope, and the returned option keys.
+- New `tests/generate-adf.test.ts` (96 tests). It checks every shipped contract's module with Charter's own parser (`@stackbilt/adf`, added as an exact-pinned devDependency): `parseAdf` for the module, and `parseManifest` plus `resolveModules`, fed by a copy of Charter's task tokenizer, to confirm the module loads when a task names the entity, its table or its API path. Every `FIELDS` item is checked against the `generateSQL` output. Tests also cover `extend()`ed contracts, state-map mismatches and 28 kinds of invalid metadata.
+- `tests/generator-determinism.test.ts` now snapshots `generateADF` output for the 6 shipped contracts (6 new snapshots, none of the existing ones changed).
+
+### Build
+
+- `.gitattributes` keeps `CLAUDE.md`, `AGENTS.md` and `.ai/*.adf` on LF, so `charter adf compile --check` passes on Windows checkouts as it does in CI.
+
+## 0.15.0 - 2026-12-07
+
+### Deprecated
+
+- **`McpTransportRequirementsSchema`, `InternalServiceBindingAuthSchema`, `buildInternalAuthHeaders()`**, and the `McpTransportRequirements` and `InternalServiceBindingAuth` types (`src/contracts/mcp-tool-invocation.ts`). They describe one server deployment's HTTP path and caller headers, not the generic MCP wire contract. They still work unchanged and will be removed in 1.0. Configure endpoints and caller credentials in your own client, and enforce authentication and authority in server-side middleware.
+
+### Changed
+
+- **`mcp-tool-invocation.ts` documentation** now describes the generic MCP wire contract only. Comments about a private service's internals were removed, and the 0.13.0 and 0.14.0 entries below were trimmed for the same reason. No schema, type or runtime behaviour changed.
+
+### Tests
+
+- New `tests/mcp-tool-invocation-deprecated.test.ts` pins the deprecated exports' current behaviour, so they keep working until 1.0. `tests/mcp-initialize-quota.test.ts` no longer names an internal service.
 
 ## 0.14.1 - 2026-12-03
 
@@ -34,15 +67,13 @@
 
 ### Changed
 
-- **`InitializeSessionMetadataSchema.quota`** also accepts `{ scaffolds, note }` (default monthly `scaffolds` units, `-1` = unlimited), the hint shape stackbilt-mcp-gateway#100 (pending) will send in place of today's `{ credits, note }`. `credits` becomes optional and `scaffolds` is added; at least one must be present, and both must be integers ≥ -1. Without this, a client validating `initialize` against this schema would reject the new gateway's result. No current consumer does: tarotscript's `McpClient` keeps its own loose types and doesn't read `quota`. Type note (breaking under `strictNullChecks`, hence the minor bump on 0.x): `quota.credits` is now `number | undefined`.
+- **`InitializeSessionMetadataSchema.quota`** also accepts `{ scaffolds, note }` (default monthly `scaffolds` units, `-1` = unlimited) alongside `{ credits, note }`. `credits` becomes optional and `scaffolds` is added; at least one must be present, and both must be integers ≥ -1. Type note (breaking under `strictNullChecks`, hence the minor bump on 0.x): `quota.credits` is now `number | undefined`. *(Entry trimmed in 0.15.0 to remove internal project references.)*
 
 ## 0.13.0 - 2026-07-04
 
 ### New Exports
 
-- **MCP tool-invocation wire contract** (`src/contracts/mcp-tool-invocation.ts`) — zod schemas for the MCP JSON-RPC envelope actually implemented by `stackbilt-mcp-gateway` (`initialize`, `tools/list`, `tools/call`, JSON-RPC error shape), plus `McpTransportRequirementsSchema` documenting HTTP-layer rules the JSON-RPC body can't express (`POST /api/mcp` — not `/`, which routes through the OAuth wrapper and rejects non-OAuth bearer tokens before JSON-RPC handling even runs) and `InternalServiceBindingAuthSchema` / `buildInternalAuthHeaders()` for the `INTERNAL_API_KEY` + `X-Internal-User` bypass path (live in prod since commit 660596e) that Worker-to-Worker service-binding callers must use, since OAuth and per-user API keys are both unavailable to a Service Binding fetch. Derived from the gateway's actual runtime behavior (`src/gateway.ts`), not from spec — the gateway does not yet import these types; tarotscript#438's `McpClient` is the first conformer.
-
-Closes tarotscript#438 (Stackbilt-dev/tarotscript) — `McpClient` spoke a REST facade (`GET /tools`, `POST /invoke`) that never existed on the gateway; every tool-bound agent loop died turn 1 with `mcp_invoke_failed:404`.
+- **MCP tool-invocation wire contract** (`src/contracts/mcp-tool-invocation.ts`) — zod schemas for the MCP JSON-RPC envelope (`initialize`, `tools/list`, `tools/call`, JSON-RPC error shape), plus `McpTransportRequirementsSchema`, `InternalServiceBindingAuthSchema` and `buildInternalAuthHeaders()` for one server deployment's transport and caller auth. Those three are deprecated in 0.15.0. *(Entry trimmed in 0.15.0 to remove a private service's internal details.)*
 
 ## 0.12.0 - 2026-07-04
 
