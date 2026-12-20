@@ -38,7 +38,10 @@ export const JsonRpcErrorSchema = z.object({
 });
 export type JsonRpcError = z.infer<typeof JsonRpcErrorSchema>;
 
-/** Generic JSON-RPC response envelope — `result` XOR `error`, never both. */
+/**
+ * Generic JSON-RPC response envelope. Both fields are optional in this schema.
+ * Callers must check that exactly one of `result` and `error` is present.
+ */
 export const JsonRpcResponseSchema = z.object({
   jsonrpc: z.literal(JSON_RPC_VERSION),
   id: JsonRpcIdSchema,
