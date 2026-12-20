@@ -4,7 +4,8 @@
 
 ### New Exports
 
-- **`toAuditChainWriteOptions(envelope, options?)`** builds options for `@stackbilt/audit-chain`'s `writeRecord()`. The payload is a shallow copy of the envelope. The default namespace is `tenant:{tenantId}`, the event type is `attestation.sealed`, and the actor is `agentId` or `system` if absent. Override these fields with `namespace`, `eventType` and `actor`. The helper ignores inherited overrides and inherited `agentId` values.
+- **`toAuditChainWriteOptions(envelope, options?)`** builds options for `@stackbilt/audit-chain`'s `writeRecord()`. The payload is a shallow copy of the envelope. The default event type is `attestation.sealed` and the actor is `agentId` or `system` if absent. Override these fields with `eventType` and `actor`. The helper ignores inherited overrides and inherited `agentId` values.
+- The default namespace is `tenant:{tenantId}` with `%` escaped as `%25` and `/` as `%2F` to keep tenant storage prefixes separate. Explicit `namespace` values pass through unchanged. Callers must ensure their `audit/{namespace}/` storage prefixes do not overlap other chains.
 - **`ToAuditChainOptions`** describes the overrides. **`AuditChainWriteOptions`** matches the second parameter of `writeRecord()` in `@stackbilt/audit-chain` 0.1.3 with `chainHead` omitted. The caller adds `chainHead` and supplies the bindings. This package adds no dependency on audit-chain.
 
 ## 0.16.0 - 2026-12-07

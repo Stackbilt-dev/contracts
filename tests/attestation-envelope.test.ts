@@ -57,6 +57,36 @@ describe('AttestationEnvelope', () => {
       expect(opts.actor).toBe(envelope.agentId);
     });
 
+    const tenantCases = [
+      ['acme', 'tenant:acme'],
+      ['acme/eu', 'tenant:acme%2Feu'],
+      ['acme%2Feu', 'tenant:acme%252Feu'],
+      ['acme//eu%/%', 'tenant:acme%2F%2Feu%25%2F%25'],
+      ['/acme%25/eu/', 'tenant:%2Facme%2525%2Feu%2F'],
+    ];
+
+    it.each(tenantCases)('escapes tenant %s only in the default namespace', (tenantId, expected) => {
+      const opts = toAuditChainWriteOptions({ ...envelope, tenantId });
+      expect(opts.namespace).toBe(expected);
+      expect(opts.payload.tenantId).toBe(tenantId);
+    });
+
+    it('keeps each tenant out of the others’ audit-chain storage listings', () => {
+      const prefixes = tenantCases.map(([tenantId]) => {
+        const { namespace } = toAuditChainWriteOptions({ ...envelope, tenantId });
+        return `audit/${namespace}/`;
+      });
+      for (const prefix of prefixes) {
+        const matches = prefixes.filter(candidate => candidate.startsWith(prefix));
+        expect(matches).toEqual([prefix]);
+      }
+    });
+
+    it('passes an explicit namespace through unchanged', () => {
+      const { namespace } = toAuditChainWriteOptions(envelope, { namespace: 'custom/a%2Fb' });
+      expect(namespace).toBe('custom/a%2Fb');
+    });
+
     it('falls back to a system actor when agentId is absent', () => {
       const { agentId: _agentId, ...withoutAgent } = envelope;
       const opts = toAuditChainWriteOptions(withoutAgent);

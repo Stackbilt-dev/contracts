@@ -58,7 +58,11 @@ export interface AuditChainWriteOptions {
 
 /** Only own properties of the options object override the defaults. */
 export interface ToAuditChainOptions {
-  /** audit-chain namespace for this envelope's chain. Defaults to `tenant:{tenantId}`. */
+  /**
+   * Defaults to `tenant:{tenantId}` with `%` escaped as `%25` and `/` as `%2F`.
+   * Explicit namespaces pass through unchanged. Callers must ensure their
+   * `audit/{namespace}/` storage prefixes do not overlap other chains.
+   */
   namespace?: string;
   /** audit-chain event_type. Defaults to `'attestation.sealed'`. */
   eventType?: string;
@@ -79,7 +83,9 @@ export function toAuditChainWriteOptions(
     Object.hasOwn(options, key) ? options[key] : undefined;
   const agentId = Object.hasOwn(envelope, 'agentId') ? envelope.agentId : undefined;
   return {
-    namespace: override('namespace') ?? `tenant:${envelope.tenantId}`,
+    // Escape percent first so literal "%2F" stays distinct from a slash.
+    namespace: override('namespace') ??
+      `tenant:${envelope.tenantId.replaceAll('%', '%25').replaceAll('/', '%2F')}`,
     event_type: override('eventType') ?? 'attestation.sealed',
     actor: override('actor') ?? agentId ?? 'system',
     payload: { ...envelope },
